@@ -598,6 +598,77 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { deleted: before - db.cashFlows.length })
     }
 
+    // —— 拆分一笔现金流：原子替换为多笔，合计必须等于原金额 ——
+    // 路径形如 /api/cash-flows/CF-xxx/split，parseId 取最后一段会得到 "split"，
+    // 所以这里直接从 path 里抠出 id。
+    if (
+      req.method === "POST" &&
+      /^\/api\/cash-flows\/[^/]+\/split$/.test(path)
+    ) {
+      const id = decodeURIComponent(path.split("/")[3])
+      const body = await readBody(req)
+      const index = db.cashFlows.findIndex((c) => c.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      const original = db.cashFlows[index]
+      const parts = Array.isArray(body?.parts) ? body.parts : []
+      if (parts.length < 2) {
+        return sendJson(res, 400, { error: "至少需要拆成 2 笔" })
+      }
+
+      // 金额一律按「分」比较，避免浮点误差导致合法拆分被拒
+      const toCents = (n) => Math.round((Number(n) || 0) * 100)
+      const originalCents = toCents(original.amount)
+      let sumCents = 0
+      const cleaned = []
+      for (const part of parts) {
+        const cents = toCents(part?.amount)
+        if (!Number.isFinite(cents) || cents <= 0) {
+          return sendJson(res, 400, { error: "每笔拆分金额必须大于 0" })
+        }
+        if (typeof part?.category !== "string" || !part.category.trim()) {
+          return sendJson(res, 400, { error: "每笔拆分都必须指定分类" })
+        }
+        sumCents += cents
+        cleaned.push({
+          category: part.category.trim().slice(0, MAX_CATEGORY_LENGTH),
+          amount: cents / 100,
+          note: typeof part.note === "string" ? part.note.trim() : "",
+        })
+      }
+      if (sumCents !== originalCents) {
+        return sendJson(res, 400, {
+          error: `拆分合计 ¥${(sumCents / 100).toFixed(2)} 与原金额 ¥${(originalCents / 100).toFixed(2)} 不一致`,
+        })
+      }
+
+      // 新 id 沿用原 id 的时间戳前缀，保证 recordedAt 语义可追溯
+      const stamp = /^CF-(\d{13})/.exec(id)?.[1] ?? String(Date.now())
+      const records = cleaned.map((part, i) => ({
+        ...original,
+        id: `CF-${stamp}-s${i + 1}-${Math.floor(Math.random() * 1000)}`,
+        category: part.category,
+        amount: part.amount,
+        note: part.note || `${original.note || original.category}（拆分 ${i + 1}/${cleaned.length}）`,
+        // 记录时间沿用原流水：拆的是账目，不是录入动作
+        recordedAt: original.recordedAt ?? nowRecordedAt(),
+      }))
+
+      // 原位插入多笔，替换掉原记录；一次 writeDB 保证原子性
+      db.cashFlows = [
+        ...db.cashFlows.slice(0, index),
+        ...records,
+        ...db.cashFlows.slice(index + 1),
+      ]
+      writeDB(db)
+      return sendJson(res, 201, {
+        replaced: id,
+        parts: records,
+        total: originalCents / 100,
+      })
+    }
+
     // —— 资产账户收支（收入 / 支出 / 转账），不改写扎账快照 ——
     if (req.method === "POST" && path === "/api/account-txns") {
       const body = await readBody(req)

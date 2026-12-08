@@ -7,3 +7,4 @@ Operations for the **CashFlows** API group.
 | POST | `/api/cash-flows` | [新增一笔现金流](../operations/post_api_cash_flows.md) |
 | PUT | `/api/cash-flows/{id}` | [更新一笔现金流](../operations/put_api_cash_flows_id_.md) |
 | DELETE | `/api/cash-flows/{id}` | [删除一笔现金流](../operations/delete_api_cash_flows_id_.md) |
+| POST | `/api/cash-flows/{id}/split` | [拆分一笔现金流为多笔（原子替换）](../operations/post_api_cash_flows_id_split.md) |

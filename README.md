@@ -25,7 +25,7 @@ npm run dev   # 同时起后端(3001) 与前端(5174)，浏览器打开 http://1
 ## 给 Agent 接入：OpenAPI + Skill
 
 服务端接口按 **OpenAPI 3.1** 规范维护在 [`docs/openapi.yaml`](docs/openapi.yaml)
-（27 个路径 / 38 个操作 / 25 个 schema，全部 `$ref` 已校验可解析），涵盖全部 `/api/*` 路由、
+（28 个路径 / 39 个操作 / 27 个 schema，全部 `$ref` 已校验可解析），涵盖全部 `/api/*` 路由、
 请求/响应结构、SSE 进度流约定与错误模型。修改后端路由后请同步更新此文件。
 
 可用 [openapi-to-skills](https://github.com/neutree-ai/openapi-to-skills) 把它转成 Agent Skill，
@@ -44,8 +44,18 @@ node docs/generate-skill.mjs          # 生成 docs/skills/pwt-api/
 cp -R docs/skills/pwt-api ~/.workbuddy/skills/pwt-api   # 安装到 WorkBuddy
 ```
 
-生成结果：`SKILL.md` + `references/{resources(12),operations(38),schemas(25)}`，
+生成结果：`SKILL.md` + `references/{resources(12),operations(39),schemas(27)}`，
 共 77 个按需加载文件 + 一份原始规范副本，agent 加载 SKILL.md 后按导航逐级读取。
+
+## 账单拆分
+
+驾驶舱「账单流」里，鼠标悬停某笔流水会出现「拆分」按钮：把一笔账按用途切成多笔，
+分别归类与写备注，便于月度分析把「必要 / 非必要」算准。
+
+- 弹窗默认均分为 2 笔，可增删行、改分类 / 金额 / 备注
+- 合计必须**严格等于原金额**（按「分」比较），否则提交按钮禁用并提示还差 / 超出多少
+- 拆分后原记录被原子替换；新记录沿用原日期、类型与记录时间 `recordedAt`
+- 后端接口 `POST /api/cash-flows/{id}/split`，任一笔非法则整批拒绝、不落盘
 
 ## 现金流分类自定义
 

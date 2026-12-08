@@ -34,6 +34,7 @@ interface Props {
   netAssets: number
   categories: CashFlowCategories
   onQuickAdd: (record: CashFlowRecord) => void
+  onSplit: (record: CashFlowRecord) => void
 }
 
 export function WealthCockpit({
@@ -45,6 +46,7 @@ export function WealthCockpit({
   netAssets,
   categories,
   onQuickAdd,
+  onSplit,
 }: Props) {
   const periods = useMemo(() => listPeriods(records), [records])
   const [period, setPeriod] = useState<string>(() => defaultPeriod(periods))
@@ -195,7 +197,14 @@ export function WealthCockpit({
 
       {/* ── 全宽高密度账单流 ── */}
       <div className="cockpit-wide">
-        <LedgerStream rows={ledger} month={period} categories={categories} onQuickAdd={onQuickAdd} />
+        <LedgerStream
+          rows={ledger}
+          month={period}
+          categories={categories}
+          onQuickAdd={onQuickAdd}
+          getRecord={(id) => records.find((r) => r.id === id)}
+          onSplit={onSplit}
+        />
       </div>
     </div>
   )

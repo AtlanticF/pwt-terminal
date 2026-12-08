@@ -18,8 +18,8 @@ This API documentation is split into multiple files for on-demand loading.
 ```
 references/
 ├── resources/   # 12 resource index files
-├── operations/  # 38 operation detail files
-└── schemas/     # 25 schema files
+├── operations/  # 39 operation detail files
+└── schemas/     # 27 schema files
 ```
 
 **Navigation flow:**
@@ -47,7 +47,7 @@ references/
 - **Accounts** → [references/resources/accounts.md](references/resources/accounts.md) (3 ops)
 - **Liabilities** → [references/resources/liabilities.md](references/resources/liabilities.md) (3 ops)
 - **MonthlyClose** → [references/resources/monthlyclose.md](references/resources/monthlyclose.md) (2 ops)
-- **CashFlows** → [references/resources/cashflows.md](references/resources/cashflows.md) (3 ops)
+- **CashFlows** → [references/resources/cashflows.md](references/resources/cashflows.md) (4 ops)
 - **AccountTxns** → [references/resources/accounttxns.md](references/resources/accounttxns.md) (3 ops)
 - **Reconcile** → [references/resources/reconcile.md](references/resources/reconcile.md) (2 ops)
 - **Family** → [references/resources/family.md](references/resources/family.md) (5 ops)

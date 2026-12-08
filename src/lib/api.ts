@@ -223,6 +223,29 @@ export async function deleteCashFlow(id: string): Promise<void> {
   })
 }
 
+export interface SplitPart {
+  category: string
+  amount: number
+  note: string
+}
+
+export interface SplitResult {
+  replaced: string
+  parts: CashFlowRecord[]
+  total: number
+}
+
+/** 把一笔流水拆成多笔（合计必须等于原金额），后端原子替换 */
+export async function splitCashFlow(
+  id: string,
+  parts: SplitPart[]
+): Promise<SplitResult> {
+  return request<SplitResult>(
+    `/api/cash-flows/${encodeURIComponent(id)}/split`,
+    { method: "POST", body: JSON.stringify({ parts }) }
+  )
+}
+
 export async function createAccountTxn(record: AccountTxn): Promise<AccountTxn> {
   return request<AccountTxn>("/api/account-txns", {
     method: "POST",

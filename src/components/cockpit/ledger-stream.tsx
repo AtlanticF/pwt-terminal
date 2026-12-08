@@ -21,9 +21,12 @@ interface Props {
   month: string
   categories: CashFlowCategories
   onQuickAdd: (record: CashFlowRecord) => void
+  /** 从展示行 id 取回原始流水，供拆分弹窗使用 */
+  getRecord: (id: string) => CashFlowRecord | undefined
+  onSplit: (record: CashFlowRecord) => void
 }
 
-export function LedgerStream({ rows, month, categories, onQuickAdd }: Props) {
+export function LedgerStream({ rows, month, categories, onQuickAdd, getRecord, onSplit }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<"all" | "inflow" | "outflow">("all")
   const [selected, setSelected] = useState<number | null>(null)
@@ -309,7 +312,12 @@ export function LedgerStream({ rows, month, categories, onQuickAdd }: Props) {
                 <div className="hidden items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 md:flex">
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); toast.info("拆分账单", { description: `${r.merchant} · 已进入拆分草稿` }) }}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const record = getRecord(r.id)
+                      if (record) onSplit(record)
+                      else toast.error("找不到原始流水，无法拆分")
+                    }}
                     className="focus-ring flex items-center gap-1 border border-[var(--border-subtle)] px-1.5 py-1 text-[9px] text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
                     title="拆分账单"
                   >

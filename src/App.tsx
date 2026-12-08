@@ -4,6 +4,8 @@ import { toast } from "sonner"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { WelcomeScreen } from "@/components/welcome-screen"
+import { SplitDialog } from "@/components/split-dialog"
+import type { SplitResult } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
@@ -123,6 +125,8 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [entryOpen, setEntryOpen] = useState(false)
   const [entryType, setEntryType] = useState<EntryType>("asset")
+  const [splitOpen, setSplitOpen] = useState(false)
+  const [splitRecord, setSplitRecord] = useState<CashFlowRecord | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [editingAccount, setEditingAccount] = useState<AssetAccount | undefined>()
   const [editingLiability, setEditingLiability] =
@@ -426,6 +430,18 @@ export default function App() {
     }
   }
 
+  // 拆分成功后从后端重新拉全量流水：原记录被替换，本地直接替换容易漏
+  async function handleSplitDone(result: SplitResult) {
+    try {
+      const state = await fetchState()
+      setCashFlows(state.cashFlows ?? [])
+      setSplitRecord(null)
+      void result
+    } catch (err) {
+      reportError("刷新流水")(err)
+    }
+  }
+
   async function handleDeleteCashFlow(id: string) {
     try {
       await deleteCashFlow(id)
@@ -648,6 +664,10 @@ export default function App() {
             netAssets={netAssets}
             categories={cashFlowCategories}
             onQuickAdd={handleAddCashFlow}
+            onSplit={(record) => {
+              setSplitRecord(record)
+              setSplitOpen(true)
+            }}
           />
         )
       case "accounts":
@@ -877,6 +897,17 @@ export default function App() {
         onOpenChange={setImportOpen}
         onImported={handleImport}
         categories={cashFlowCategories}
+      />
+
+      <SplitDialog
+        open={splitOpen}
+        onOpenChange={(v) => {
+          setSplitOpen(v)
+          if (!v) setSplitRecord(null)
+        }}
+        record={splitRecord}
+        categories={cashFlowCategories}
+        onSplit={handleSplitDone}
       />
     </SidebarProvider>
   )

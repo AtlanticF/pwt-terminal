@@ -288,6 +288,34 @@ paths:
         "200":
           $ref: "#/components/schemas/DeleteResult"
 
+  /api/cash-flows/{id}/split:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [CashFlows]
+      summary: 拆分一笔现金流为多笔（原子替换）
+      description: |
+        把原流水替换成一组新流水，合计金额必须等于原金额（按「分」比较，允许浮点误差）。
+        新记录沿用原记录的日期、月份、类型与 `recordedAt`；备注为空时自动填「原备注（拆分 i/n）」。
+        至少 2 笔、每笔金额 > 0、每笔必须有分类；任一条不满足即返回 400 且不修改任何数据。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SplitRequest"
+      responses:
+        "201":
+          description: 拆分完成
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SplitResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/account-txns:
     post:
       tags: [AccountTxns]
@@ -890,6 +918,32 @@ components:
         recordedAt:
           type: string
           description: 记录时间 YYYY-MM-DD HH:mm:ss（本地时区），与业务日期相区分
+
+    SplitRequest:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          minItems: 2
+          description: 拆分后的明细；金额合计必须等于原流水金额
+          items:
+            type: object
+            required: [category, amount]
+            properties:
+              category: { type: string, maxLength: 16 }
+              amount: { type: number, exclusiveMinimum: 0 }
+              note: { type: string }
+
+    SplitResult:
+      type: object
+      required: [replaced, parts, total]
+      properties:
+        replaced: { type: string, description: 被替换掉的原流水 id }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/CashFlowRecord" }
+        total: { type: number, description: 拆分后的合计金额（元） }
 
     AccountTxn:
       type: object
