@@ -1,0 +1,874 @@
+// 个人财务系统 — 本地 JSON 存储后端（零依赖）
+// 运行：node server/index.mjs
+// 数据文件：server/data/db.json（可随时查看 / 备份）
+
+import { createServer } from "node:http"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+import {
+  aiConfig,
+  analyzeMonth,
+  configSummary,
+  saveAiConfig,
+  testConnection,
+} from "./analysis.mjs"
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const DATA_DIR = join(__dirname, "data")
+const DATA_FILE = join(DATA_DIR, "db.json")
+const ENV_FILE = join(__dirname, ".env")
+const PORT = Number(process.env.PORT || 3001)
+
+// —— 极简 .env 加载（零依赖）：只补充进程里缺失的变量 ——
+function loadEnvFile() {
+  if (!existsSync(ENV_FILE)) return
+  try {
+    const raw = readFileSync(ENV_FILE, "utf-8")
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith("#")) continue
+      const eq = trimmed.indexOf("=")
+      if (eq === -1) continue
+      const key = trimmed.slice(0, eq).trim()
+      let value = trimmed.slice(eq + 1).trim()
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1)
+      }
+      if (key && process.env[key] === undefined) process.env[key] = value
+    }
+  } catch {
+    // .env 读取失败忽略，回落到真实环境变量
+  }
+}
+loadEnvFile()
+
+const EMPTY_DB = {
+  accounts: [],
+  liabilities: [],
+  monthlyClose: [],
+  familyPayments: [],
+  friendReceivables: [],
+  motherDebts: [],
+  cashFlows: [],
+  accountTxns: [],
+  reconciles: [],
+  monthlyAnalyses: [],
+  cashFlowCategories: null, // null = 未自定义，用内置默认分类
+}
+
+// —— 现金流分类（用户在界面里自定义）——
+const DEFAULT_CASH_FLOW_CATEGORIES = {
+  inflow: ["工资收入", "理财收益", "投资回报", "朋友回款", "其他收入"],
+  outflow: [
+    "日常消费",
+    "运动",
+    "餐饮",
+    "交通",
+    "居住",
+    "医疗",
+    "家庭支出",
+    "还款",
+    "其他支出",
+  ],
+}
+
+const MAX_CATEGORY_LENGTH = 16
+const MAX_CATEGORY_COUNT = 60
+
+function cleanCategoryList(value) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const out = []
+  for (const raw of value) {
+    if (typeof raw !== "string") continue
+    const name = raw.trim().slice(0, MAX_CATEGORY_LENGTH)
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    out.push(name)
+    if (out.length >= MAX_CATEGORY_COUNT) break
+  }
+  return out
+}
+
+/** 清洗成生效分类；某一侧为空就退回该侧的默认值，保证下拉永远有东西可选 */
+function normalizeCategories(value) {
+  const inflow = cleanCategoryList(value?.inflow)
+  const outflow = cleanCategoryList(value?.outflow)
+  const customized = Boolean(
+    value && (Array.isArray(value.inflow) || Array.isArray(value.outflow))
+  )
+  return {
+    inflow: inflow.length ? inflow : [...DEFAULT_CASH_FLOW_CATEGORIES.inflow],
+    outflow: outflow.length ? outflow : [...DEFAULT_CASH_FLOW_CATEGORIES.outflow],
+    customized,
+  }
+}
+
+// —— 记录时间（recordedAt）——
+// 语义：这条流水「被录入系统」的时刻，格式 YYYY-MM-DD HH:mm:ss（本地时区），
+// 与业务发生日期 date（只有年月日）区分开。
+
+const RECORDED_AT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/
+
+function pad2(n) {
+  return String(n).padStart(2, "0")
+}
+
+function stampToRecordedAt(input, fallbackDate) {
+  const date = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(date.getTime())) {
+    return `${fallbackDate ?? todayText()} 00:00:00`
+  }
+  return (
+    `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ` +
+    `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
+  )
+}
+
+function todayText() {
+  return stampToRecordedAt(new Date()).slice(0, 10)
+}
+
+function nowRecordedAt() {
+  return stampToRecordedAt(new Date())
+}
+
+/** 非法 / 缺失就用当前时刻兜底 */
+function normalizeRecordedAt(value, fallbackDate) {
+  if (typeof value === "string" && RECORDED_AT_RE.test(value)) return value
+  // 也兼容 datetime-local 的 YYYY-MM-DDTHH:mm（界面输入控件没秒）
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    const stamp = Date.parse(value.slice(0, 16))
+    if (!Number.isNaN(stamp)) return stampToRecordedAt(stamp, fallbackDate)
+  }
+  return value ? stampToRecordedAt(value, fallbackDate) : nowRecordedAt()
+}
+
+/**
+ * 老数据没有 recordedAt：id 形如 CF-<13位毫秒时间戳>[-<随机>]，可以精确还原；
+ * 还原不了（比如导入的 CF-IMP-xxx）就退回业务日期当天 0 点。
+ */
+function deriveRecordedAt(record) {
+  const matched = /^CF-(\d{13})(?:-\d+)?$/.exec(String(record?.id ?? ""))
+  if (matched) return stampToRecordedAt(Number(matched[1]), record?.date)
+  return `${/^\d{4}-\d{2}-\d{2}$/.test(record?.date ?? "") ? record.date : todayText()} 00:00:00`
+}
+
+/** 启动时给历史流水补齐记录时间，只写一次（补完就不再动文件） */
+function ensureRecordedAt() {
+  if (!existsSync(DATA_FILE)) return
+  try {
+    const raw = JSON.parse(readFileSync(DATA_FILE, "utf-8"))
+    if (!Array.isArray(raw.cashFlows)) return
+    let changed = 0
+    for (const r of raw.cashFlows) {
+      if (!r || (typeof r.recordedAt === "string" && r.recordedAt)) continue
+      r.recordedAt = deriveRecordedAt(r)
+      changed++
+    }
+    if (changed > 0) {
+      writeFileSync(DATA_FILE, JSON.stringify(raw, null, 2), "utf-8")
+      console.log(`[finance] 已为 ${changed} 条历史流水补上记录时间（recordedAt）`)
+    }
+  } catch {
+    // 文件读不动 / 解析失败就原样放着，交给 readDB 兜底，不做任何写入
+  }
+}
+
+function ensureDataFile() {
+  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true })
+  if (!existsSync(DATA_FILE)) {
+    writeFileSync(DATA_FILE, JSON.stringify(EMPTY_DB, null, 2), "utf-8")
+  }
+}
+
+function readDB() {
+  ensureDataFile()
+  try {
+    const db = JSON.parse(readFileSync(DATA_FILE, "utf-8"))
+    return {
+      accounts: Array.isArray(db.accounts) ? db.accounts : [],
+      liabilities: Array.isArray(db.liabilities) ? db.liabilities : [],
+      monthlyClose: (Array.isArray(db.monthlyClose) ? db.monthlyClose : []).map(
+        (r) => ({ ...r, entries: Array.isArray(r.entries) ? r.entries : [] })
+      ),
+      familyPayments: Array.isArray(db.familyPayments) ? db.familyPayments : [],
+      friendReceivables: (
+        Array.isArray(db.friendReceivables) ? db.friendReceivables : []
+      ).map((r) => ({ ...r, repayments: Array.isArray(r.repayments) ? r.repayments : [] })),
+      motherDebts: Array.isArray(db.motherDebts) ? db.motherDebts : [],
+      cashFlows: (Array.isArray(db.cashFlows) ? db.cashFlows : []).map((r) =>
+        r && typeof r.recordedAt === "string" && r.recordedAt
+          ? r
+          : { ...r, recordedAt: deriveRecordedAt(r) }
+      ),
+      accountTxns: Array.isArray(db.accountTxns) ? db.accountTxns : [],
+      reconciles: Array.isArray(db.reconciles) ? db.reconciles : [],
+      monthlyAnalyses: Array.isArray(db.monthlyAnalyses) ? db.monthlyAnalyses : [],
+      cashFlowCategories: db.cashFlowCategories ?? null,
+    }
+  } catch {
+    return structuredClone(EMPTY_DB)
+  }
+}
+
+function writeDB(db) {
+  ensureDataFile()
+  writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), "utf-8")
+}
+
+function sendJson(res, status, payload) {
+  const body = JSON.stringify(payload)
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  })
+  res.end(body)
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = ""
+    req.on("data", (chunk) => {
+      raw += chunk
+      if (raw.length > 1e6) reject(new Error("body too large"))
+    })
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {})
+      } catch {
+        reject(new Error("invalid json"))
+      }
+    })
+    req.on("error", reject)
+  })
+}
+
+function parseId(url) {
+  // /api/accounts/:id  => 取最后一个路径段
+  const parts = url.pathname.split("/").filter(Boolean)
+  return decodeURIComponent(parts[parts.length - 1] ?? "")
+}
+
+function isValidReconcile(body) {
+  if (!body || typeof body.month !== "string" || !/^\d{4}-\d{2}$/.test(body.month)) return false
+  if (body.status !== "open" && body.status !== "matched" && body.status !== "pending") return false
+  if (typeof body.adjustment !== "number" || !Number.isFinite(body.adjustment)) return false
+  if (body.reason !== "" && body.reason !== "valuation" && body.reason !== "liability") return false
+  return true
+}
+
+function isValidAccountTxn(body) {
+  if (!body || !body.id || !body.date || !body.kind || !body.accountId) return false
+  if (typeof body.amount !== "number" || !(body.amount > 0)) return false
+  if (body.kind !== "income" && body.kind !== "expense" && body.kind !== "transfer") {
+    return false
+  }
+  if (body.kind === "transfer") {
+    if (!body.counterAccountId || body.counterAccountId === body.accountId) return false
+  }
+  return true
+}
+
+// —— 月度分析辅助 ——
+
+function monthOf(record) {
+  return record?.month || String(record?.date || "").slice(0, 7)
+}
+
+function monthTotals(records) {
+  let inflow = 0
+  let outflow = 0
+  for (const r of records) {
+    const amount = Number(r?.amount) || 0
+    if (r?.type === "outflow") outflow += amount
+    else inflow += amount
+  }
+  return { inflow, outflow, net: inflow - outflow }
+}
+
+/** 目标月之前最近的 N 个月合计，供模型做环比参考（由远及近） */
+function previousMonths(db, month, limit = 3) {
+  const buckets = new Map()
+  for (const r of db.cashFlows) {
+    const m = monthOf(r)
+    if (!m || m >= month) continue
+    if (!buckets.has(m)) buckets.set(m, [])
+    buckets.get(m).push(r)
+  }
+  return Array.from(buckets.entries())
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .slice(0, limit)
+    .map(([m, list]) => ({ month: m, ...monthTotals(list) }))
+    .reverse()
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`)
+  const path = url.pathname
+
+  if (req.method === "OPTIONS") {
+    return sendJson(res, 204, {})
+  }
+
+  if (path === "/api/health") {
+    return sendJson(res, 200, { ok: true })
+  }
+
+  try {
+    const db = readDB()
+
+    // —— 整体读取 ——
+    if (req.method === "GET" && path === "/api/state") {
+      return sendJson(res, 200, db)
+    }
+
+    // —— 现金流分类（可自定义）——
+    if (req.method === "GET" && path === "/api/cash-flow-categories") {
+      return sendJson(res, 200, normalizeCategories(db.cashFlowCategories))
+    }
+
+    if (req.method === "PUT" && path === "/api/cash-flow-categories") {
+      const body = await readBody(req)
+      if (
+        !body ||
+        (!Array.isArray(body.inflow) && !Array.isArray(body.outflow))
+      ) {
+        return sendJson(res, 400, { error: "分类列表格式不正确" })
+      }
+      const next = normalizeCategories(body)
+
+      // 可选的联动改名：重命名 / 删除后转移都走这里，
+      // 避免历史流水里留下已经不存在的分类名（孤儿值）
+      let renamed = 0
+      const rename = body.rename
+      if (
+        rename &&
+        (rename.type === "inflow" || rename.type === "outflow") &&
+        typeof rename.from === "string" &&
+        typeof rename.to === "string" &&
+        rename.from &&
+        rename.to &&
+        rename.from !== rename.to
+      ) {
+        for (const r of db.cashFlows ?? []) {
+          if (r.type !== rename.type || r.category !== rename.from) continue
+          r.category = rename.to
+          renamed++
+        }
+      }
+
+      db.cashFlowCategories = { inflow: next.inflow, outflow: next.outflow }
+      writeDB(db)
+      return sendJson(res, 200, { ...next, customized: true, renamed })
+    }
+
+    // 恢复内置默认分类
+    if (req.method === "DELETE" && path === "/api/cash-flow-categories") {
+      db.cashFlowCategories = null
+      writeDB(db)
+      return sendJson(res, 200, normalizeCategories(null))
+    }
+
+    // —— 资产 ——
+    if (req.method === "POST" && path === "/api/accounts") {
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      db.accounts.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "PUT" && path.startsWith("/api/accounts/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      const index = db.accounts.findIndex((a) => a.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      db.accounts[index] = body
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/accounts/")) {
+      const id = parseId(url)
+      const before = db.accounts.length
+      db.accounts = db.accounts.filter((a) => a.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.accounts.length })
+    }
+
+    // —— 负债 ——
+    if (req.method === "POST" && path === "/api/liabilities") {
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      db.liabilities.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "PUT" && path.startsWith("/api/liabilities/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      const index = db.liabilities.findIndex((l) => l.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      db.liabilities[index] = body
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/liabilities/")) {
+      const id = parseId(url)
+      const before = db.liabilities.length
+      db.liabilities = db.liabilities.filter((l) => l.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.liabilities.length })
+    }
+
+    // —— 月度扎账（按月 upsert，含逐账户快照） ——
+    if (req.method === "POST" && path === "/api/monthly-close") {
+      const body = await readBody(req)
+      if (!body || !body.month) {
+        return sendJson(res, 400, { error: "缺少扎账月份" })
+      }
+      body.entries = Array.isArray(body.entries) ? body.entries : []
+      db.monthlyClose = [
+        ...db.monthlyClose.filter((r) => r.month !== body.month),
+        body,
+      ].sort((a, b) => (a.month < b.month ? 1 : -1))
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/monthly-close/")) {
+      const month = parseId(url)
+      const before = db.monthlyClose.length
+      db.monthlyClose = db.monthlyClose.filter((r) => r.month !== month)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.monthlyClose.length })
+    }
+
+    // —— 家庭风险附表（代母偿债 / 家庭日常支持） ——
+    if (req.method === "POST" && path === "/api/family-payments") {
+      const body = await readBody(req)
+      if (!body || !body.id || !body.month || typeof body.amount !== "number") {
+        return sendJson(res, 400, { error: "缺少必要字段（月份 / 金额）" })
+      }
+      db.familyPayments.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/family-payments/")) {
+      const id = parseId(url)
+      const before = db.familyPayments.length
+      db.familyPayments = db.familyPayments.filter((p) => p.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.familyPayments.length })
+    }
+
+    // —— 母亲的债务档案（不在本人名下，但每月代母偿债的来源） ——
+    if (req.method === "POST" && path === "/api/mother-debts") {
+      const body = await readBody(req)
+      if (
+        !body ||
+        !body.id ||
+        !body.creditor ||
+        typeof body.principal !== "number"
+      ) {
+        return sendJson(res, 400, { error: "缺少必要字段（债权人 / 本金）" })
+      }
+      db.motherDebts.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "PUT" && path.startsWith("/api/mother-debts/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!body || !body.id || !body.creditor) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      const index = db.motherDebts.findIndex((d) => d.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      db.motherDebts[index] = body
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/mother-debts/")) {
+      const id = parseId(url)
+      const before = db.motherDebts.length
+      db.motherDebts = db.motherDebts.filter((d) => d.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.motherDebts.length })
+    }
+
+    // —— 朋友应收债权（其他应收款-朋友） ——
+    if (req.method === "POST" && path === "/api/friend-receivables") {
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name || typeof body.originalAmount !== "number") {
+        return sendJson(res, 400, { error: "缺少必要字段（姓名 / 账面原值）" })
+      }
+      body.repayments = Array.isArray(body.repayments) ? body.repayments : []
+      db.friendReceivables.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "PUT" && path.startsWith("/api/friend-receivables/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!body || !body.id || !body.name) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      const index = db.friendReceivables.findIndex((r) => r.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      body.repayments = Array.isArray(body.repayments) ? body.repayments : []
+      db.friendReceivables[index] = body
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/friend-receivables/")) {
+      const id = parseId(url)
+      const before = db.friendReceivables.length
+      db.friendReceivables = db.friendReceivables.filter((r) => r.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.friendReceivables.length })
+    }
+
+    // —— 现金流量（现金流入 / 流出） ——
+    if (req.method === "POST" && path === "/api/cash-flows") {
+      const body = await readBody(req)
+      if (
+        !body ||
+        !body.id ||
+        !body.month ||
+        !body.type ||
+        typeof body.amount !== "number"
+      ) {
+        return sendJson(res, 400, { error: "缺少必要字段（月份 / 类型 / 金额）" })
+      }
+      db.cashFlows.unshift({
+        ...body,
+        recordedAt: normalizeRecordedAt(body.recordedAt, body.date),
+      })
+      writeDB(db)
+      return sendJson(res, 201, db.cashFlows[0])
+    }
+    if (req.method === "PUT" && path.startsWith("/api/cash-flows/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!body || !body.id || !body.type) {
+        return sendJson(res, 400, { error: "缺少必要字段" })
+      }
+      const index = db.cashFlows.findIndex((c) => c.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      // 编辑不该改记录时间：优先用前端原样带回的值，其次用库里原有的值
+      const prev = db.cashFlows[index]
+      db.cashFlows[index] = {
+        ...body,
+        recordedAt: normalizeRecordedAt(body.recordedAt ?? prev.recordedAt, body.date ?? prev.date),
+      }
+      writeDB(db)
+      return sendJson(res, 200, db.cashFlows[index])
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/cash-flows/")) {
+      const id = parseId(url)
+      const before = db.cashFlows.length
+      db.cashFlows = db.cashFlows.filter((c) => c.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.cashFlows.length })
+    }
+
+    // —— 资产账户收支（收入 / 支出 / 转账），不改写扎账快照 ——
+    if (req.method === "POST" && path === "/api/account-txns") {
+      const body = await readBody(req)
+      if (!isValidAccountTxn(body)) {
+        return sendJson(res, 400, { error: "缺少必要字段（账户 / 类型 / 金额）" })
+      }
+      db.accountTxns.unshift(body)
+      writeDB(db)
+      return sendJson(res, 201, body)
+    }
+    if (req.method === "PUT" && path.startsWith("/api/account-txns/")) {
+      const id = parseId(url)
+      const body = await readBody(req)
+      if (!isValidAccountTxn(body)) {
+        return sendJson(res, 400, { error: "缺少必要字段（账户 / 类型 / 金额）" })
+      }
+      const index = db.accountTxns.findIndex((r) => r.id === id)
+      if (index === -1) {
+        return sendJson(res, 404, { error: "记录不存在" })
+      }
+      db.accountTxns[index] = body
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/account-txns/")) {
+      const id = parseId(url)
+      const before = db.accountTxns.length
+      db.accountTxns = db.accountTxns.filter((r) => r.id !== id)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.accountTxns.length })
+    }
+
+    // —— 月度对账标记（按月 upsert）——
+    if (req.method === "POST" && path === "/api/reconcile") {
+      const body = await readBody(req)
+      if (!isValidReconcile(body)) {
+        return sendJson(res, 400, { error: "对账记录不完整" })
+      }
+      db.reconciles = [
+        ...db.reconciles.filter((r) => r.month !== body.month),
+        body,
+      ]
+      writeDB(db)
+      return sendJson(res, 200, body)
+    }
+    if (req.method === "DELETE" && path.startsWith("/api/reconcile/")) {
+      const month = parseId(url)
+      const before = db.reconciles.length
+      db.reconciles = db.reconciles.filter((r) => r.month !== month)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.reconciles.length })
+    }
+
+    // —— 批量导入（CSV 解析后的账单） ——
+    if (req.method === "POST" && path === "/api/import") {
+      const body = await readBody(req)
+      const accounts = Array.isArray(body?.accounts) ? body.accounts : []
+      const liabilities = Array.isArray(body?.liabilities) ? body.liabilities : []
+      const cashFlows = Array.isArray(body?.cashFlows) ? body.cashFlows : []
+      if (
+        accounts.length === 0 &&
+        liabilities.length === 0 &&
+        cashFlows.length === 0
+      ) {
+        return sendJson(res, 400, { error: "没有可导入的记录" })
+      }
+      const validAccounts = accounts.filter(
+        (a) => a && typeof a.name === "string" && a.name && typeof a.amount === "number"
+      )
+      const validLiabilities = liabilities.filter(
+        (l) => l && typeof l.name === "string" && l.name && typeof l.amount === "number"
+      )
+      const validCashFlows = cashFlows
+        .filter(
+          (c) =>
+            c &&
+            typeof c.date === "string" &&
+            c.date &&
+            typeof c.type === "string" &&
+            c.type &&
+            typeof c.amount === "number"
+        )
+        .map((c) => ({
+          ...c,
+          recordedAt: normalizeRecordedAt(c.recordedAt, c.date),
+        }))
+      if (
+        validAccounts.length === 0 &&
+        validLiabilities.length === 0 &&
+        validCashFlows.length === 0
+      ) {
+        return sendJson(res, 400, {
+          error: "记录缺少必要字段（名称 / 日期 / 类型 / 金额）",
+        })
+      }
+      db.accounts = [...validAccounts, ...db.accounts]
+      db.liabilities = [...validLiabilities, ...db.liabilities]
+      db.cashFlows = [...validCashFlows, ...db.cashFlows]
+      writeDB(db)
+      return sendJson(res, 201, {
+        imported: {
+          accounts: validAccounts.length,
+          liabilities: validLiabilities.length,
+          cashFlows: validCashFlows.length,
+        },
+        skipped: {
+          accounts: accounts.length - validAccounts.length,
+          liabilities: liabilities.length - validLiabilities.length,
+          cashFlows: cashFlows.length - validCashFlows.length,
+        },
+      })
+    }
+
+    // —— 月度现金流分析（AI / 本地规则）——
+    if (req.method === "GET" && path === "/api/analysis/config") {
+      return sendJson(res, 200, configSummary())
+    }
+
+    // 保存界面里的接入配置（BASE URL / 模型名 / API Key）
+    if (req.method === "POST" && path === "/api/analysis/config") {
+      const body = await readBody(req)
+      const baseUrl = typeof body?.baseUrl === "string" ? body.baseUrl : ""
+      const apiKey = typeof body?.apiKey === "string" ? body.apiKey : ""
+      const model = typeof body?.model === "string" ? body.model : ""
+      const timeoutMs = Number(body?.timeoutMs)
+      if (!baseUrl.trim() && !model.trim() && !apiKey.trim() && !Number.isFinite(timeoutMs)) {
+        return sendJson(res, 400, { error: "没有需要保存的改动" })
+      }
+      const summary = saveAiConfig({ baseUrl, apiKey, model, timeoutMs })
+      return sendJson(res, 200, summary)
+    }
+
+    // 连通性测试：发一条 hello，看对方能否回话
+    if (req.method === "POST" && path === "/api/analysis/test") {
+      const body = await readBody(req)
+      const override = {}
+      if (typeof body?.baseUrl === "string" && body.baseUrl.trim()) {
+        override.baseUrl = body.baseUrl.trim()
+      }
+      if (typeof body?.apiKey === "string" && body.apiKey.trim()) {
+        override.apiKey = body.apiKey.trim()
+      }
+      if (typeof body?.model === "string" && body.model.trim()) {
+        override.model = body.model.trim()
+      }
+      try {
+        const result = await testConnection(override)
+        return sendJson(res, 200, result)
+      } catch (err) {
+        return sendJson(res, 200, {
+          ok: false,
+          endpoint: `${aiConfig(override).baseUrl}/chat/completions`,
+          model: aiConfig(override).model,
+          error: err?.message || "连通测试失败",
+        })
+      }
+    }
+
+    if (req.method === "GET" && path === "/api/analysis") {
+      return sendJson(res, 200, db.monthlyAnalyses)
+    }
+
+    // 进度流（SSE）：边分析边把进度推给前端
+    if (req.method === "GET" && /^\/api\/analysis\/\d{4}-\d{2}\/stream$/.test(path)) {
+      const month = path.split("/")[3]
+      const force = url.searchParams.get("force") === "1"
+      const cached = db.monthlyAnalyses.find((a) => a.month === month)
+      const records = db.cashFlows.filter((r) => monthOf(r) === month)
+
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      })
+      const send = (event, data) =>
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+
+      if (cached && !force) {
+        send("progress", {
+          phase: "done",
+          done: 1,
+          total: 1,
+          message: "使用已保存的结果",
+          ratio: 1,
+        })
+        send("result", cached)
+        return res.end()
+      }
+      if (records.length === 0) {
+        send("fail", { error: `${month} 没有现金流记录，无法分析` })
+        return res.end()
+      }
+
+      try {
+        const analysis = await analyzeMonth({
+          month,
+          records,
+          previous: previousMonths(db, month),
+          onProgress: (p) => send("progress", p),
+        })
+        db.monthlyAnalyses = [
+          ...db.monthlyAnalyses.filter((a) => a.month !== month),
+          analysis,
+        ].sort((a, b) => (a.month < b.month ? 1 : -1))
+        writeDB(db)
+        send("result", analysis)
+      } catch (err) {
+        send("fail", { error: err?.message || "分析失败" })
+      }
+      return res.end()
+    }
+
+    if (req.method === "GET" && path.startsWith("/api/analysis/")) {
+      const month = parseId(url)
+      const found = db.monthlyAnalyses.find((a) => a.month === month)
+      if (!found) {
+        return sendJson(res, 404, { error: "该月还没有分析结果" })
+      }
+      return sendJson(res, 200, found)
+    }
+
+    if (req.method === "DELETE" && path.startsWith("/api/analysis/")) {
+      const month = parseId(url)
+      const before = db.monthlyAnalyses.length
+      db.monthlyAnalyses = db.monthlyAnalyses.filter((a) => a.month !== month)
+      writeDB(db)
+      return sendJson(res, 200, { deleted: before - db.monthlyAnalyses.length })
+    }
+
+    if (req.method === "POST" && path.startsWith("/api/analysis/")) {
+      const month = parseId(url)
+      if (!/^\d{4}-\d{2}$/.test(month)) {
+        return sendJson(res, 400, { error: "月份格式应为 YYYY-MM" })
+      }
+      const body = await readBody(req)
+      const cached = db.monthlyAnalyses.find((a) => a.month === month)
+      if (cached && !body?.force) {
+        return sendJson(res, 200, cached)
+      }
+
+      const records = db.cashFlows.filter((r) => monthOf(r) === month)
+      if (records.length === 0) {
+        return sendJson(res, 400, { error: `${month} 没有现金流记录，无法分析` })
+      }
+
+      // 同步通道：分批并发 + 重试，UI 走上面的 SSE，这里是回退路径
+      const analysis = await analyzeMonth({
+        month,
+        records,
+        previous: previousMonths(db, month),
+      })
+
+      db.monthlyAnalyses = [
+        ...db.monthlyAnalyses.filter((a) => a.month !== month),
+        analysis,
+      ].sort((a, b) => (a.month < b.month ? 1 : -1))
+      writeDB(db)
+      return sendJson(res, 201, analysis)
+    }
+
+    return sendJson(res, 404, { error: "not found" })
+  } catch (err) {
+    return sendJson(res, 500, { error: err.message || "server error" })
+  }
+})
+
+server.listen(PORT, () => {
+  ensureDataFile()
+  // 历史流水没有记录时间字段，启动时按 id 里的时间戳补一次
+  ensureRecordedAt()
+  console.log(`[finance] API 服务已启动：http://127.0.0.1:${PORT}`)
+  console.log(`[finance] 数据文件：${DATA_FILE}`)
+})

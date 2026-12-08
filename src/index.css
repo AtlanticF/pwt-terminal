@@ -1,0 +1,316 @@
+/* ── 自托管字体（DESIGN.md §3 锁定，无外网依赖） ───────────── */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ─────────────────────────────────────────────────────────────────────
+ *  DESIGN.md — Private Wealth Precision Terminal · 方向 A
+ *  §2 深色 Token / §3 字体 / §4 材质契约 为锁定常量，值不可更改。
+ *  浅色变体是用户反馈「主题切换无效」后授权的冷白同源扩展，
+ *  与深色共享同一套精密终端语言（明度阶梯 / 1px 细线 / 零阴影），
+ *  不是回到暖白账本，也不自创第三种视觉语言。
+ * ─────────────────────────────────────────────────────────────────────
+ */
+
+/* 共享语义映射：变量在使用处解析，自动跟随当前主题 */
+:root,
+.dark {
+  --radius: 0.25rem;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-elevated);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-brand);
+  --primary-foreground: var(--bg-canvas);
+  --secondary: var(--bg-elevated);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-elevated);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--bg-elevated);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--finance-outflow);
+  --destructive-foreground: var(--text-primary);
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--border-active);
+
+  /* 图表色：沿用金融语义状态色，构成克制的三色阶 */
+  --chart-1: var(--finance-inflow);
+  --chart-2: var(--finance-warning);
+  --chart-4: var(--finance-outflow);
+
+  --sidebar: var(--bg-surface);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--accent-brand);
+  --sidebar-primary-foreground: var(--bg-canvas);
+  --sidebar-accent: var(--bg-elevated);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--border-active);
+}
+
+/* 浅色：冷白精密终端 —— 深石板文字 + 冷白纸面 + 加深的金融语义色 */
+:root {
+  --bg-canvas: #f1f4f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e8ecf2;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-active: rgba(15, 23, 42, 0.24);
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --accent-brand: #1e293b;
+  --finance-inflow: #047857;
+  --finance-outflow: #e11d48;
+  --finance-warning: #b45309;
+  --chart-3: #64748b;
+  --chart-5: #94a3b8;
+
+  --dot-color: rgba(15, 23, 42, 0.055);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --scroll-thumb: rgba(15, 23, 42, 0.18);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.32);
+  --selection-bg: rgba(15, 23, 42, 0.12);
+}
+
+/* 深色：DESIGN.md §2 锁定值，原样保留，禁止改动 */
+.dark {
+  --bg-canvas: #090a0f;
+  --bg-surface: #11131a;
+  --bg-elevated: #181b24;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-active: rgba(255, 255, 255, 0.18);
+  --text-primary: #f3f4f6;
+  --text-secondary: #8e95a5;
+  --text-muted: #525866;
+  --accent-brand: #e2e8f0;
+  --finance-inflow: #10b981;
+  --finance-outflow: #f43f5e;
+  --finance-warning: #f59e0b;
+  --chart-3: #64748b;
+  --chart-5: #94a3b8;
+
+  --dot-color: rgba(255, 255, 255, 0.055);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --scroll-thumb: rgba(255, 255, 255, 0.12);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.22);
+  --selection-bg: rgba(226, 232, 240, 0.22);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.8);
+  --radius-4xl: calc(var(--radius) * 3.6);
+
+  /* §3 字体锁定 */
+  --font-sans: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-serif: "Plus Jakarta Sans", "PingFang SC", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    background-color: var(--bg-canvas);
+  }
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--text-primary);
+  }
+  /* 精密终端滚动条 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
+}
+
+/* ── §3 强制数字纪律：等宽 + tabular-nums ─────────────────── */
+@utility amt {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.02em;
+}
+
+/* 金额的整数 / 小数 / 符号层级 */
+@utility amt-frac {
+  opacity: 0.42;
+  font-size: 0.78em;
+  font-weight: 400;
+}
+@utility amt-sign {
+  font-size: 0.82em;
+  font-weight: 500;
+  opacity: 0.85;
+  margin-inline-end: 0.12em;
+}
+
+/* ── §4 材质：明度阶梯 + 极细边框 + 零模糊阴影 ────────────── */
+@utility panel {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  box-shadow: none;
+}
+@utility panel-raised {
+  position: relative;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  box-shadow: none;
+}
+/* 允许范围内唯一的微质感：顶部 1px 玻璃内高光（随主题调整强度） */
+@utility glass-top {
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+/* 核心焦点区径向点阵 */
+@utility dot-matrix {
+  background-image: radial-gradient(
+    var(--dot-color) 0.7px,
+    transparent 0.7px
+  );
+  background-size: 14px 14px;
+}
+
+/* ── 编辑式小标签 ─────────────────────────────────────────── */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* ── §5 自由创新区：非对称 Bento 驾驶舱拓扑 ─────────────────── */
+@utility cockpit-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  /* 右列 1.64:1 差异化行高：预算控制台获得足够高度露出全部 7 类滑块，
+     脉冲曲线压缩为紧凑读数区 —— 强化 Bento 主次而非强行等高。 */
+  .cockpit-grid {
+    grid-template-rows: auto 400px 244px auto;
+  }
+  .cockpit-hero {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  /* 左侧大焦点：跨两行，形成压倒性的主次权重 */
+  .cockpit-focus {
+    grid-column: 1 / 8;
+    grid-row: 2 / 4;
+  }
+  .cockpit-side-a {
+    grid-column: 8 / 13;
+    grid-row: 2;
+  }
+  .cockpit-side-b {
+    grid-column: 8 / 13;
+    grid-row: 3;
+  }
+  .cockpit-wide {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}
+@media (max-width: 1023px) {
+  .cockpit-hero,
+  .cockpit-focus,
+  .cockpit-side-a,
+  .cockpit-side-b,
+  .cockpit-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 精密终端：1px 分隔线与极细内高光 */
+@utility rule-top {
+  border-top: 1px solid var(--border-subtle);
+}
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    outline: 1px solid var(--border-active);
+    outline-offset: 2px;
+  }
+}

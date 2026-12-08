@@ -1,0 +1,402 @@
+// 前端 → 本地 JSON 存储后端的 API 封装
+import type {
+  AiConfig,
+  AiTestResult,
+  AnalysisProgress,
+  MonthAnalysis,
+} from "@/data/analysis"
+import type {
+  AccountTxn,
+  AssetAccount,
+  CashFlowCategories,
+  CashFlowType,
+  ReconcileRecord,
+  CashFlowRecord,
+  FamilyPayment,
+  FriendReceivable,
+  LiabilityRecord,
+  MonthlyCloseRecord,
+  MotherDebt,
+} from "@/data/types"
+
+export interface FinanceState {
+  accounts: AssetAccount[]
+  liabilities: LiabilityRecord[]
+  monthlyClose: MonthlyCloseRecord[]
+  familyPayments: FamilyPayment[]
+  friendReceivables: FriendReceivable[]
+  motherDebts: MotherDebt[]
+  cashFlows: CashFlowRecord[]
+  accountTxns: AccountTxn[]
+  reconciles: ReconcileRecord[]
+}
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  })
+  if (!res.ok) {
+    throw new Error(`请求失败（${res.status}）`)
+  }
+  return res.json() as Promise<T>
+}
+
+export async function fetchState(): Promise<FinanceState> {
+  return request<FinanceState>("/api/state")
+}
+
+// —— 现金流分类（可自定义）——
+
+export async function fetchCashFlowCategories(): Promise<CashFlowCategories> {
+  return request<CashFlowCategories>("/api/cash-flow-categories")
+}
+
+export interface CategoryRename {
+  type: CashFlowType
+  from: string
+  to: string
+}
+
+/** 保存自定义分类；rename 会把历史流水里的旧分类名一并改成新名字（重命名 / 删除转移） */
+export async function saveCashFlowCategories(payload: {
+  inflow: string[]
+  outflow: string[]
+  rename?: CategoryRename
+}): Promise<CashFlowCategories & { renamed?: number }> {
+  return request<CashFlowCategories & { renamed?: number }>(
+    "/api/cash-flow-categories",
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }
+  )
+}
+
+/** 恢复内置默认分类 */
+export async function resetCashFlowCategories(): Promise<CashFlowCategories> {
+  return request<CashFlowCategories>("/api/cash-flow-categories", {
+    method: "DELETE",
+  })
+}
+
+export async function createAccount(account: AssetAccount): Promise<AssetAccount> {
+  return request<AssetAccount>("/api/accounts", {
+    method: "POST",
+    body: JSON.stringify(account),
+  })
+}
+
+export async function updateAccount(account: AssetAccount): Promise<AssetAccount> {
+  return request<AssetAccount>(`/api/accounts/${encodeURIComponent(account.id)}`, {
+    method: "PUT",
+    body: JSON.stringify(account),
+  })
+}
+
+export async function deleteAccount(id: string): Promise<void> {
+  await request(`/api/accounts/${encodeURIComponent(id)}`, { method: "DELETE" })
+}
+
+export async function createLiability(
+  liability: LiabilityRecord
+): Promise<LiabilityRecord> {
+  return request<LiabilityRecord>("/api/liabilities", {
+    method: "POST",
+    body: JSON.stringify(liability),
+  })
+}
+
+export async function updateLiability(
+  liability: LiabilityRecord
+): Promise<LiabilityRecord> {
+  return request<LiabilityRecord>(`/api/liabilities/${encodeURIComponent(liability.id)}`, {
+    method: "PUT",
+    body: JSON.stringify(liability),
+  })
+}
+
+export async function deleteLiability(id: string): Promise<void> {
+  await request(`/api/liabilities/${encodeURIComponent(id)}`, { method: "DELETE" })
+}
+
+export async function createMonthlyClose(
+  record: MonthlyCloseRecord
+): Promise<MonthlyCloseRecord> {
+  return request<MonthlyCloseRecord>("/api/monthly-close", {
+    method: "POST",
+    body: JSON.stringify(record),
+  })
+}
+
+export async function deleteMonthlyClose(month: string): Promise<void> {
+  await request(`/api/monthly-close/${encodeURIComponent(month)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function createFamilyPayment(
+  payment: FamilyPayment
+): Promise<FamilyPayment> {
+  return request<FamilyPayment>("/api/family-payments", {
+    method: "POST",
+    body: JSON.stringify(payment),
+  })
+}
+
+export async function deleteFamilyPayment(id: string): Promise<void> {
+  await request(`/api/family-payments/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function createFriendReceivable(
+  record: FriendReceivable
+): Promise<FriendReceivable> {
+  return request<FriendReceivable>("/api/friend-receivables", {
+    method: "POST",
+    body: JSON.stringify(record),
+  })
+}
+
+export async function updateFriendReceivable(
+  record: FriendReceivable
+): Promise<FriendReceivable> {
+  return request<FriendReceivable>(
+    `/api/friend-receivables/${encodeURIComponent(record.id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(record),
+    }
+  )
+}
+
+export async function deleteFriendReceivable(id: string): Promise<void> {
+  await request(`/api/friend-receivables/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function createMotherDebt(debt: MotherDebt): Promise<MotherDebt> {
+  return request<MotherDebt>("/api/mother-debts", {
+    method: "POST",
+    body: JSON.stringify(debt),
+  })
+}
+
+export async function updateMotherDebt(debt: MotherDebt): Promise<MotherDebt> {
+  return request<MotherDebt>(
+    `/api/mother-debts/${encodeURIComponent(debt.id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(debt),
+    }
+  )
+}
+
+export async function deleteMotherDebt(id: string): Promise<void> {
+  await request(`/api/mother-debts/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function createCashFlow(record: CashFlowRecord): Promise<CashFlowRecord> {
+  return request<CashFlowRecord>("/api/cash-flows", {
+    method: "POST",
+    body: JSON.stringify(record),
+  })
+}
+
+export async function updateCashFlow(record: CashFlowRecord): Promise<CashFlowRecord> {
+  return request<CashFlowRecord>(
+    `/api/cash-flows/${encodeURIComponent(record.id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(record),
+    }
+  )
+}
+
+export async function deleteCashFlow(id: string): Promise<void> {
+  await request(`/api/cash-flows/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function createAccountTxn(record: AccountTxn): Promise<AccountTxn> {
+  return request<AccountTxn>("/api/account-txns", {
+    method: "POST",
+    body: JSON.stringify(record),
+  })
+}
+
+export async function updateAccountTxn(record: AccountTxn): Promise<AccountTxn> {
+  return request<AccountTxn>(
+    `/api/account-txns/${encodeURIComponent(record.id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(record),
+    }
+  )
+}
+
+export async function deleteAccountTxn(id: string): Promise<void> {
+  await request(`/api/account-txns/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+}
+
+export async function saveReconcile(record: ReconcileRecord): Promise<ReconcileRecord> {
+  return request<ReconcileRecord>("/api/reconcile", {
+    method: "POST",
+    body: JSON.stringify(record),
+  })
+}
+
+// —— 月度现金流分析 ——
+
+export async function fetchAiConfig(): Promise<AiConfig> {
+  return request<AiConfig>("/api/analysis/config")
+}
+
+/** 保存接入配置；apiKey 传空表示沿用已有的 Key */
+export async function saveAiConfig(payload: {
+  baseUrl: string
+  apiKey: string
+  model: string
+  timeoutMs?: number
+}): Promise<AiConfig> {
+  return request<AiConfig>("/api/analysis/config", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+}
+
+/** 连通性测试：发一条 hello，看对方能否回话 */
+export async function testAiConnection(payload: {
+  baseUrl: string
+  apiKey: string
+  model: string
+}): Promise<AiTestResult> {
+  return request<AiTestResult>("/api/analysis/test", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+}
+
+/** 读取已保存的分析结果；该月还没分析过返回 null。
+ *  走列表接口查月份，避免对「尚无分析结果」的月份发起必然 404 的单月探测。 */
+export async function fetchMonthAnalysis(
+  month: string
+): Promise<MonthAnalysis | null> {
+  const list = await request<MonthAnalysis[]>("/api/analysis")
+  return list.find((a) => a.month === month) ?? null
+}
+
+/** 触发一次分析；force = true 时忽略已有结果重新分析 */
+export async function runMonthAnalysis(
+  month: string,
+  force = false
+): Promise<MonthAnalysis> {
+  return request<MonthAnalysis>(`/api/analysis/${encodeURIComponent(month)}`, {
+    method: "POST",
+    body: JSON.stringify({ force }),
+  })
+}
+
+/** 进度流失败但不该重试的标记（业务错误，重试只会再花一次钱） */
+export class AnalysisFailedError extends Error {}
+
+/**
+ * 走 SSE 边分析边收进度。连接类中断会抛出普通 Error，
+ * 让调用方回退到同步 POST；业务失败抛 AnalysisFailedError。
+ */
+export function streamMonthAnalysis(
+  month: string,
+  force: boolean,
+  onProgress: (progress: AnalysisProgress) => void
+): Promise<MonthAnalysis> {
+  return new Promise<MonthAnalysis>((resolve, reject) => {
+    const source = new EventSource(
+      `/api/analysis/${encodeURIComponent(month)}/stream?force=${force ? "1" : "0"}`
+    )
+    let settled = false
+    const done = (fn: () => void) => {
+      if (settled) return
+      settled = true
+      source.close()
+      fn()
+    }
+
+    source.addEventListener("progress", (event) => {
+      try {
+        onProgress(JSON.parse((event as MessageEvent<string>).data))
+      } catch {
+        // 进度解析失败不影响主流程
+      }
+    })
+    source.addEventListener("result", (event) => {
+      try {
+        const data = JSON.parse((event as MessageEvent<string>).data) as MonthAnalysis
+        done(() => resolve(data))
+      } catch {
+        done(() => reject(new AnalysisFailedError("分析结果解析失败")))
+      }
+    })
+    source.addEventListener("fail", (event) => {
+      let message = "分析失败"
+      try {
+        message = JSON.parse((event as MessageEvent<string>).data)?.error ?? message
+      } catch {
+        // 保留默认文案
+      }
+      done(() => reject(new AnalysisFailedError(message)))
+    })
+    source.onerror = () => {
+      done(() => reject(new Error("进度流中断")))
+    }
+  })
+}
+
+/** 带进度地跑分析；SSE 不可用时自动回退到同步 POST */
+export async function runMonthAnalysisWithProgress(
+  month: string,
+  force: boolean,
+  onProgress: (progress: AnalysisProgress) => void
+): Promise<MonthAnalysis> {
+  try {
+    return await streamMonthAnalysis(month, force, onProgress)
+  } catch (err) {
+    if (err instanceof AnalysisFailedError) throw err
+    onProgress({
+      phase: "classify",
+      done: 0,
+      total: 1,
+      message: "进度流不可用，改为一次性分析",
+      ratio: 0.1,
+    })
+    return runMonthAnalysis(month, force)
+  }
+}
+
+export async function deleteMonthAnalysis(month: string): Promise<void> {
+  await request(`/api/analysis/${encodeURIComponent(month)}`, {
+    method: "DELETE",
+  })
+}
+
+export interface ImportResult {
+  imported: { accounts: number; liabilities: number; cashFlows: number }
+  skipped: { accounts: number; liabilities: number; cashFlows: number }
+}
+
+export async function importRecords(payload: {
+  accounts: AssetAccount[]
+  liabilities: LiabilityRecord[]
+  cashFlows: CashFlowRecord[]
+}): Promise<ImportResult> {
+  return request<ImportResult>("/api/import", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+}

@@ -1,0 +1,65 @@
+# ============ 依赖与构建产物 ============
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+.yarn/
+.pnpm-store/
+dist/
+dist-ssr/
+build/
+out/
+output/
+*.tsbuildinfo
+.tsbuildinfo
+.eslintcache
+
+# ============ 环境变量 / 密钥（绝不入库）============
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+server/.env
+!.env.example
+!.env.sample
+
+# ============ 本地真实数据（个人财务隐私 + 明文 API Key，绝不入库）============
+# db.json 含资产/负债/545+ 条现金流/债权/债务等真实账目
+# ai-config.json 含明文 API Key；备份文件同属敏感数据
+server/data/
+**/db.json
+**/db.json.backup-*
+**/ai-config.json
+
+# ============ 备份 / 临时 / 调试产物 ============
+.bak-*/
+*.bak
+*.backup
+*.backup-*
+.playwright-cli/
+playwright-report/
+test-results/
+coverage/
+*.lcov
+.nyc_output/
+
+# ============ 日志 ============
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ============ 编辑器 / 系统 ============
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

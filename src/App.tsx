@@ -1,0 +1,883 @@
+import { useEffect, useMemo, useState } from "react"
+import { Download, Ellipsis, Plus, Upload } from "lucide-react"
+import { toast } from "sonner"
+
+import { AppSidebar } from "@/components/app-sidebar"
+import { WelcomeScreen } from "@/components/welcome-screen"
+import { PageHeader } from "@/components/page-header"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
+
+import { WealthCockpit } from "@/components/cockpit/wealth-cockpit"
+import { AccountLedger } from "@/components/account-ledger"
+import { AccountsTable } from "@/components/accounts-table"
+import { LiabilitiesTable } from "@/components/liabilities-table"
+import { EntryDialog, type EntryType } from "@/components/entry-dialog"
+import { ImportDialog } from "@/components/import-dialog"
+import { MonthlyClose } from "@/components/monthly-close"
+import { Reconcile } from "@/components/reconcile"
+import { FamilyRisk } from "@/components/family-risk"
+import { FriendReceivables } from "@/components/friend-receivables"
+import { CashFlow } from "@/components/cash-flow"
+import { RiskAnalysis } from "@/components/risk-analysis"
+
+import { getNavItem, type ViewKey } from "@/config/navigation"
+
+import {
+  DEFAULT_CASH_FLOW_CATEGORIES,
+  type AccountTxn,
+  type AssetAccount,
+  type CashFlowCategories,
+  type CashFlowRecord,
+  type FamilyPayment,
+  type FriendReceivable,
+  type LiabilityRecord,
+  type MonthlyCloseRecord,
+  type MotherDebt,
+  type ReconcileRecord,
+} from "@/data/types"
+import { buildReconcileMonths, needsReconcileAttention } from "@/lib/reconcile"
+import { buildOnboardingSteps } from "@/lib/onboarding"
+import { useWelcome } from "@/hooks/use-welcome"
+import { currentMonth, todayDate } from "@/lib/datetime"
+import { latestAccountSnapshots } from "@/lib/snapshots"
+import {
+  createAccount,
+  createAccountTxn,
+  createCashFlow,
+  createFamilyPayment,
+  createFriendReceivable,
+  createLiability,
+  createMonthlyClose,
+  createMotherDebt,
+  deleteAccount,
+  deleteAccountTxn,
+  deleteCashFlow,
+  deleteFamilyPayment,
+  deleteFriendReceivable,
+  deleteLiability,
+  deleteMonthlyClose,
+  deleteMotherDebt,
+  fetchCashFlowCategories,
+  fetchState,
+  importRecords,
+  saveReconcile,
+  updateAccount,
+  updateAccountTxn,
+  updateCashFlow,
+  updateFriendReceivable,
+  updateLiability,
+  updateMotherDebt,
+} from "@/lib/api"
+
+/** 每个视图的标题、副标题与编辑式眉标编号 */
+const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
+  overview: { description: "总资产、总负债、净资产与现金流的整体视图", eyebrow: "MODULE 01 / OVERVIEW" },
+  risk: { description: "流动性分层、风险分层与资产集中度预警", eyebrow: "MODULE 02 / RISK" },
+  accounts: { description: "账户金额取最后一次扎账快照；期间收支单独记账", eyebrow: "MODULE 03 / ACCOUNTS" },
+  cashflow: { description: "日常现金流入 / 流出的流水账", eyebrow: "MODULE 04 / CASHFLOW" },
+  ledger: { description: "每月一次，按账户登记期末余额快照", eyebrow: "MODULE 05 / CLOSING" },
+  reconcile: { description: "环比净资产是否等于现金流净额加上账户收支净额", eyebrow: "MODULE 06 / RECONCILE" },
+  receivables: { description: "朋友欠款的账面原值与可回收评估", eyebrow: "MODULE 07 / CLAIMS" },
+  family: { description: "家庭现金流出与母亲的债务档案", eyebrow: "MODULE 08 / FAMILY" },
+}
+
+export default function App() {
+  const [accounts, setAccounts] = useState<AssetAccount[]>([])
+  const [liabilities, setLiabilities] = useState<LiabilityRecord[]>([])
+  const [monthlyClose, setMonthlyClose] = useState<MonthlyCloseRecord[]>([])
+  const [familyPayments, setFamilyPayments] = useState<FamilyPayment[]>([])
+  const [friendReceivables, setFriendReceivables] = useState<FriendReceivable[]>([])
+  const [motherDebts, setMotherDebts] = useState<MotherDebt[]>([])
+  const [cashFlows, setCashFlows] = useState<CashFlowRecord[]>([])
+  const [accountTxns, setAccountTxns] = useState<AccountTxn[]>([])
+  const [reconciles, setReconciles] = useState<ReconcileRecord[]>([])
+  const [cashFlowCategories, setCashFlowCategories] =
+    useState<CashFlowCategories>(DEFAULT_CASH_FLOW_CATEGORIES)
+  const [ledgerRequest, setLedgerRequest] = useState<{
+    id: string
+    accountId: string
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [entryOpen, setEntryOpen] = useState(false)
+  const [entryType, setEntryType] = useState<EntryType>("asset")
+  const [importOpen, setImportOpen] = useState(false)
+  const [editingAccount, setEditingAccount] = useState<AssetAccount | undefined>()
+  const [editingLiability, setEditingLiability] =
+    useState<LiabilityRecord | undefined>()
+  const [view, setView] = useState<ViewKey>("overview")
+  const { seen: welcomeSeen, finish: finishWelcome, reopen: reopenWelcome } =
+    useWelcome()
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCashFlowCategories()
+      .then((next) => {
+        if (!cancelled) setCashFlowCategories(next)
+      })
+      .catch((err) => {
+        console.error("加载现金流分类失败：", err)
+      })
+    fetchState()
+      .then((state) => {
+        if (cancelled) return
+        setAccounts(state.accounts)
+        setLiabilities(state.liabilities)
+        setMonthlyClose(state.monthlyClose)
+        setFamilyPayments(state.familyPayments ?? [])
+        setFriendReceivables(state.friendReceivables ?? [])
+        setMotherDebts(state.motherDebts ?? [])
+        setCashFlows(state.cashFlows ?? [])
+        setAccountTxns(state.accountTxns ?? [])
+        setReconciles(state.reconciles ?? [])
+      })
+      .catch((err) => {
+        console.error("加载数据失败：", err)
+        toast.error("加载数据失败", {
+          description: err instanceof Error ? err.message : String(err),
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // —— 应收债权汇总 ——
+  const motherReceivable = useMemo(
+    () =>
+      familyPayments
+        .filter((p) => p.kind === "代母偿债")
+        .reduce((sum, p) => sum + p.amount, 0),
+    [familyPayments]
+  )
+
+  const friendStats = useMemo(() => {
+    let original = 0
+    let repaid = 0
+    let estimate = 0
+    for (const r of friendReceivables) {
+      original += r.originalAmount
+      repaid += r.repayments.reduce((s, x) => s + x.amount, 0)
+      estimate += r.recoverableEstimate
+    }
+    return { original, repaid, estimate, balance: original - repaid }
+  }, [friendReceivables])
+
+  const receivablesBook = motherReceivable + friendStats.balance
+
+  const snapshots = useMemo(
+    () => latestAccountSnapshots(monthlyClose),
+    [monthlyClose]
+  )
+
+  // 总览 / 风险用扎账快照，没有扎账的账户按 0
+  const valuedAccounts = useMemo(
+    () =>
+      accounts.map((a) => ({
+        ...a,
+        cnyValue: snapshots.get(a.id)?.cnyValue ?? 0,
+      })),
+    [accounts, snapshots]
+  )
+
+  // 扎账弹窗预填：有快照用快照，否则保留账户上已存的金额
+  const closeAccounts = useMemo(
+    () =>
+      accounts.map((a) => {
+        const snap = snapshots.get(a.id)
+        return snap ? { ...a, cnyValue: snap.cnyValue } : a
+      }),
+    [accounts, snapshots]
+  )
+
+  const totalAssets = useMemo(
+    () => valuedAccounts.reduce((sum, a) => sum + a.cnyValue, 0) + receivablesBook,
+    [valuedAccounts, receivablesBook]
+  )
+  const totalLiabilities = useMemo(
+    () => liabilities.reduce((sum, l) => sum + l.cnyValue, 0),
+    [liabilities]
+  )
+  const netAssets = totalAssets - totalLiabilities
+
+  const reportError = (action: string) => (err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err)
+    toast.error(`${action}失败`, { description: message })
+  }
+
+  async function handleAddAsset(asset: AssetAccount) {
+    try {
+      await createAccount(asset)
+      setAccounts((prev) => [asset, ...prev])
+      toast.success("资产已录入", { description: asset.name })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleAddLiability(liability: LiabilityRecord) {
+    try {
+      await createLiability(liability)
+      setLiabilities((prev) => [liability, ...prev])
+      toast.success("负债已录入", { description: liability.name })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleEditAccount(asset: AssetAccount) {
+    try {
+      await updateAccount(asset)
+      setAccounts((prev) => prev.map((a) => (a.id === asset.id ? asset : a)))
+      setEditingAccount(undefined)
+      toast.success("资产已更新", { description: asset.name })
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleEditLiability(liability: LiabilityRecord) {
+    try {
+      await updateLiability(liability)
+      setLiabilities((prev) =>
+        prev.map((l) => (l.id === liability.id ? liability : l))
+      )
+      setEditingLiability(undefined)
+      toast.success("负债已更新", { description: liability.name })
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleAddMonthlyClose(record: MonthlyCloseRecord) {
+    try {
+      await createMonthlyClose(record)
+      setMonthlyClose((prev) =>
+        [...prev.filter((r) => r.month !== record.month), record].sort(
+          (a, b) => (a.month > b.month ? 1 : -1)
+        )
+      )
+      toast.success(`${record.month} 扎账已保存`)
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleDeleteAccount(id: string) {
+    try {
+      await deleteAccount(id)
+      setAccounts((prev) => prev.filter((a) => a.id !== id))
+      toast.success("资产已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  async function handleDeleteLiability(id: string) {
+    try {
+      await deleteLiability(id)
+      setLiabilities((prev) => prev.filter((l) => l.id !== id))
+      toast.success("负债已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  async function handleDeleteMonthlyClose(month: string) {
+    try {
+      await deleteMonthlyClose(month)
+      setMonthlyClose((prev) => prev.filter((r) => r.month !== month))
+      toast.success(`${month} 扎账已删除`)
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  // —— 家庭风险附表 ——
+  async function handleAddFamilyPayment(payment: FamilyPayment) {
+    try {
+      await createFamilyPayment(payment)
+      setFamilyPayments((prev) => [payment, ...prev])
+      toast.success("家庭流出已登记", { description: `${payment.month} · ${payment.kind}` })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleDeleteFamilyPayment(id: string) {
+    try {
+      await deleteFamilyPayment(id)
+      setFamilyPayments((prev) => prev.filter((p) => p.id !== id))
+      toast.success("记录已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  // —— 朋友应收债权 ——
+  async function handleAddFriend(record: FriendReceivable) {
+    try {
+      await createFriendReceivable(record)
+      setFriendReceivables((prev) => [record, ...prev])
+      toast.success("债权已登记", { description: record.name })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleUpdateFriend(record: FriendReceivable) {
+    try {
+      await updateFriendReceivable(record)
+      setFriendReceivables((prev) =>
+        prev.map((r) => (r.id === record.id ? record : r))
+      )
+      toast.success("债权已更新", { description: record.name })
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleDeleteFriend(id: string) {
+    try {
+      await deleteFriendReceivable(id)
+      setFriendReceivables((prev) => prev.filter((r) => r.id !== id))
+      toast.success("债权已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  // —— 母亲的债务档案 ——
+  async function handleAddMotherDebt(debt: MotherDebt) {
+    try {
+      await createMotherDebt(debt)
+      setMotherDebts((prev) => [debt, ...prev])
+      toast.success("债务档案已新增", { description: debt.creditor })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleUpdateMotherDebt(debt: MotherDebt) {
+    try {
+      await updateMotherDebt(debt)
+      setMotherDebts((prev) => prev.map((d) => (d.id === debt.id ? debt : d)))
+      toast.success("债务档案已更新", { description: debt.creditor })
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleDeleteMotherDebt(id: string) {
+    try {
+      await deleteMotherDebt(id)
+      setMotherDebts((prev) => prev.filter((d) => d.id !== id))
+      toast.success("债务档案已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  // —— 现金流量 ——
+  async function handleAddCashFlow(record: CashFlowRecord) {
+    try {
+      await createCashFlow(record)
+      setCashFlows((prev) => [record, ...prev])
+      toast.success("流水已录入", { description: `${record.date} · ${record.category}` })
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleUpdateCashFlow(record: CashFlowRecord) {
+    try {
+      await updateCashFlow(record)
+      setCashFlows((prev) =>
+        prev.map((c) => (c.id === record.id ? record : c))
+      )
+      toast.success("流水已更新")
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleDeleteCashFlow(id: string) {
+    try {
+      await deleteCashFlow(id)
+      setCashFlows((prev) => prev.filter((c) => c.id !== id))
+      toast.success("流水已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  // —— 现金流分类（自定义）——
+  // renamed > 0 说明服务端把历史流水的分类名一并改了，重新拉一次流水保持同步
+  async function handleCategoriesChange(
+    next: CashFlowCategories & { renamed?: number }
+  ) {
+    setCashFlowCategories({
+      inflow: next.inflow,
+      outflow: next.outflow,
+      customized: next.customized,
+    })
+    if (next.renamed && next.renamed > 0) {
+      try {
+        const state = await fetchState()
+        setCashFlows(state.cashFlows ?? [])
+      } catch (err) {
+        reportError("刷新流水")(err)
+      }
+    }
+  }
+
+  async function handleAddAccountTxn(record: AccountTxn) {
+    try {
+      await createAccountTxn(record)
+      setAccountTxns((prev) => [record, ...prev])
+      toast.success("账户收支已记录")
+    } catch (err) {
+      reportError("保存")(err)
+    }
+  }
+
+  async function handleUpdateAccountTxn(record: AccountTxn) {
+    try {
+      await updateAccountTxn(record)
+      setAccountTxns((prev) => prev.map((r) => (r.id === record.id ? record : r)))
+      toast.success("账户收支已更新")
+    } catch (err) {
+      reportError("更新")(err)
+    }
+  }
+
+  async function handleSaveReconcile(record: ReconcileRecord) {
+    try {
+      await saveReconcile(record)
+      setReconciles((prev) => [
+        ...prev.filter((r) => r.month !== record.month),
+        record,
+      ])
+    } catch (err) {
+      reportError("保存对账")(err)
+    }
+  }
+
+  async function handleDeleteAccountTxn(id: string) {
+    try {
+      await deleteAccountTxn(id)
+      setAccountTxns((prev) => prev.filter((r) => r.id !== id))
+      toast.success("账户收支已删除")
+    } catch (err) {
+      reportError("删除")(err)
+    }
+  }
+
+  async function handleImport(parsed: {
+    accounts: AssetAccount[]
+    liabilities: LiabilityRecord[]
+    cashFlows: CashFlowRecord[]
+  }) {
+    const result = await importRecords(parsed)
+    // 导入后从后端重新拉取全量数据，保证与 db.json 一致
+    const state = await fetchState()
+    setAccounts(state.accounts)
+    setLiabilities(state.liabilities)
+    setMonthlyClose(state.monthlyClose)
+    setFamilyPayments(state.familyPayments ?? [])
+    setFriendReceivables(state.friendReceivables ?? [])
+    setMotherDebts(state.motherDebts ?? [])
+    setCashFlows(state.cashFlows ?? [])
+    setAccountTxns(state.accountTxns ?? [])
+    setReconciles(state.reconciles ?? [])
+    const total =
+      result.imported.accounts +
+      result.imported.liabilities +
+      result.imported.cashFlows
+    const skipped =
+      result.skipped.accounts +
+      result.skipped.liabilities +
+      result.skipped.cashFlows
+    toast.success(`成功导入 ${total} 条记录`, {
+      description: `资产 ${result.imported.accounts} / 负债 ${result.imported.liabilities} / 现金流 ${result.imported.cashFlows}${
+        skipped > 0 ? ` · 跳过 ${skipped} 条无效记录` : ""
+      }`,
+    })
+  }
+
+  async function handleExportBackup() {
+    try {
+      const state = await fetchState()
+      const blob = new Blob([JSON.stringify(state, null, 2)], {
+        type: "application/json",
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `finance-backup-${todayDate()}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success("备份已导出")
+    } catch (err) {
+      reportError("导出")(err)
+    }
+  }
+
+  function openEntry(type: EntryType = "asset") {
+    setEditingAccount(undefined)
+    setEditingLiability(undefined)
+    setEntryType(type)
+    setEntryOpen(true)
+  }
+
+  const navItem = getNavItem(view)
+
+  // 新手进度：完全由真实数据派生，用户做完一步自动亮一步
+  const onboardingSteps = useMemo(
+    () =>
+      buildOnboardingSteps({
+        welcomeSeen,
+        accountCount: accounts.length,
+        cashFlowCount: cashFlows.length,
+        closeCount: monthlyClose.length,
+        reconcileCount: reconciles.length,
+      }),
+    [welcomeSeen, accounts.length, cashFlows.length, monthlyClose.length, reconciles.length]
+  )
+
+  // 侧边栏菜单项右侧的计数徽标；对账用红色提醒，口径与对账页「已对平」相反
+  const monthNow = currentMonth()
+  const pendingReconcile = useMemo(
+    () =>
+      buildReconcileMonths(
+        monthlyClose,
+        cashFlows,
+        accountTxns,
+        reconciles,
+        accounts
+      ).filter(needsReconcileAttention).length,
+    [monthlyClose, cashFlows, accountTxns, reconciles, accounts]
+  )
+  const navBadges = useMemo<Partial<Record<ViewKey, number>>>(() => {
+    return {
+      accounts: accounts.length + liabilities.length,
+      cashflow: cashFlows.filter((r) => (r.month || r.date.slice(0, 7)) === monthNow)
+        .length,
+      ledger: monthlyClose.length,
+      reconcile: pendingReconcile,
+      receivables: friendReceivables.length,
+      family: familyPayments.length + motherDebts.length,
+    }
+  }, [
+    accounts,
+    liabilities,
+    cashFlows,
+    monthNow,
+    pendingReconcile,
+    monthlyClose,
+    friendReceivables,
+    familyPayments,
+    motherDebts,
+  ])
+  const badgeTones = useMemo<Partial<Record<ViewKey, "alert">>>(
+    () => (pendingReconcile > 0 ? { reconcile: "alert" } : {}),
+    [pendingReconcile]
+  )
+
+  const toolbar = (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+        <Download data-icon="inline-start" />
+        导入账单
+      </Button>
+      <Button variant="outline" size="sm" onClick={handleExportBackup}>
+        <Upload data-icon="inline-start" />
+        导出备份
+      </Button>
+    </>
+  )
+
+  function renderView() {
+    if (loading) {
+      return (
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-[104px] rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[320px] rounded-xl" />
+        </div>
+      )
+    }
+
+    switch (view) {
+      case "overview":
+        return (
+          <WealthCockpit
+            records={cashFlows}
+            closes={monthlyClose}
+            accounts={valuedAccounts}
+            totalAssets={totalAssets}
+            totalLiabilities={totalLiabilities}
+            netAssets={netAssets}
+            categories={cashFlowCategories}
+            onQuickAdd={handleAddCashFlow}
+          />
+        )
+      case "accounts":
+        return (
+          <>
+            <AccountsTable
+              accounts={accounts}
+              snapshots={snapshots}
+              onAdd={() => openEntry("asset")}
+              onEdit={(a) => {
+                setEditingAccount(a)
+                setEditingLiability(undefined)
+                setEntryOpen(true)
+              }}
+              onDelete={handleDeleteAccount}
+              onRecord={(a) =>
+                setLedgerRequest({ id: `${a.id}-${Date.now()}`, accountId: a.id })
+              }
+            />
+            <AccountLedger
+              accounts={accounts}
+              records={accountTxns}
+              onAdd={handleAddAccountTxn}
+              onUpdate={handleUpdateAccountTxn}
+              onDelete={handleDeleteAccountTxn}
+              openRequest={ledgerRequest}
+            />
+            <LiabilitiesTable
+              liabilities={liabilities}
+              onEdit={(l) => {
+                setEditingLiability(l)
+                setEditingAccount(undefined)
+                setEntryOpen(true)
+              }}
+              onDelete={handleDeleteLiability}
+            />
+          </>
+        )
+      case "cashflow":
+        return (
+          <CashFlow
+            records={cashFlows}
+            categories={cashFlowCategories}
+            onAdd={handleAddCashFlow}
+            onUpdate={handleUpdateCashFlow}
+            onDelete={handleDeleteCashFlow}
+            onCategoriesChange={handleCategoriesChange}
+          />
+        )
+      case "receivables":
+        return (
+          <FriendReceivables
+            records={friendReceivables}
+            onAdd={handleAddFriend}
+            onUpdate={handleUpdateFriend}
+            onDelete={handleDeleteFriend}
+          />
+        )
+      case "family":
+        return (
+          <FamilyRisk
+            payments={familyPayments}
+            motherDebts={motherDebts}
+            onAdd={handleAddFamilyPayment}
+            onDelete={handleDeleteFamilyPayment}
+            onSaveDebt={handleAddMotherDebt}
+            onUpdateDebt={handleUpdateMotherDebt}
+            onDeleteDebt={handleDeleteMotherDebt}
+          />
+        )
+      case "risk":
+        return (
+          <RiskAnalysis accounts={valuedAccounts} receivablesBook={receivablesBook} />
+        )
+      case "reconcile":
+        return (
+          <Reconcile
+            closes={monthlyClose}
+            cashFlows={cashFlows}
+            accountTxns={accountTxns}
+            accounts={accounts}
+            marks={reconciles}
+            onSave={handleSaveReconcile}
+            onAddCashFlow={handleAddCashFlow}
+            onAddAccountTxn={handleAddAccountTxn}
+          />
+        )
+      case "ledger":
+        return (
+          <MonthlyClose
+            records={monthlyClose}
+            onAdd={handleAddMonthlyClose}
+            onDelete={handleDeleteMonthlyClose}
+            accounts={closeAccounts}
+            suggestedLiabilities={totalLiabilities}
+            cashFlows={cashFlows}
+          />
+        )
+      default:
+        return null
+    }
+  }
+
+  // 首次进入先显示欢迎页（land page），确认后进入终端
+  if (!welcomeSeen) {
+    return <WelcomeScreen steps={onboardingSteps} onEnter={finishWelcome} />
+  }
+
+  return (
+    <SidebarProvider>
+      <AppSidebar
+        view={view}
+        onViewChange={setView}
+        badges={navBadges}
+        badgeTones={badgeTones}
+        onboardingSteps={onboardingSteps}
+        onReopenWelcome={reopenWelcome}
+        onQuickAdd={(target) => {
+          setView(target)
+          if (target === "accounts") openEntry("asset")
+        }}
+        onImport={() => setImportOpen(true)}
+        onExport={handleExportBackup}
+      />
+      <SidebarInset>
+        <header className="bg-background/85 flex h-16 shrink-0 items-center gap-2 border-b border-border/80 backdrop-blur-sm transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+          <div className="flex w-full items-center gap-2 px-4 lg:px-6">
+          <SidebarTrigger className="-ml-1" />
+          <Separator
+            orientation="vertical"
+            className="mr-2 data-vertical:h-4 data-vertical:self-auto"
+          />
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem className="hidden md:block">
+                <BreadcrumbLink asChild>
+                  <button type="button" onClick={() => setView("overview")}>
+                    PWT Terminal
+                  </button>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className="hidden md:block" />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{navItem.label}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          <div className="ml-auto flex items-center gap-2">
+            <div className="hidden items-center gap-2 md:flex">{toolbar}</div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="md:hidden"
+                  aria-label="更多操作"
+                >
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                    <Download data-icon="inline-start" />
+                    导入账单
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={handleExportBackup}>
+                    <Upload data-icon="inline-start" />
+                    导出备份
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size="sm" onClick={() => openEntry("asset")}>
+              <Plus data-icon="inline-start" />
+              录入资产
+            </Button>
+            <Separator
+              orientation="vertical"
+              className="data-vertical:h-4 data-vertical:self-auto"
+            />
+            <ThemeToggle />
+          </div>
+          </div>
+        </header>
+
+        <main className="flex flex-1 flex-col gap-5 p-4 lg:p-6">
+          {/* 驾驶舱自带 HERO 视觉锚点，不叠加通用页头 */}
+          {view !== "overview" ? (
+            <PageHeader
+              title={navItem.label}
+              description={VIEW_META[view].description}
+              eyebrow={VIEW_META[view].eyebrow}
+            />
+          ) : null}
+          {renderView()}
+          <div className="rule-top flex items-center gap-2 pt-3 text-[10px] text-[var(--text-muted)]">
+            <span className="inline-block size-1 rounded-full bg-[var(--finance-inflow)]" aria-hidden />
+            <span className="eyebrow !text-[9px] normal-case tracking-normal">
+              本地持久化 · server/data/db.json · 录入即时生效
+            </span>
+          </div>
+        </main>
+      </SidebarInset>
+
+      <EntryDialog
+        open={entryOpen}
+        onOpenChange={(v) => {
+          setEntryOpen(v)
+          if (!v) {
+            setEditingAccount(undefined)
+            setEditingLiability(undefined)
+          }
+        }}
+        onAddAsset={handleAddAsset}
+        onEditAsset={handleEditAccount}
+        onAddLiability={handleAddLiability}
+        onEditLiability={handleEditLiability}
+        defaultType={entryType}
+        editingAsset={editingAccount}
+        editingLiability={editingLiability}
+      />
+
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={handleImport}
+        categories={cashFlowCategories}
+      />
+    </SidebarProvider>
+  )
+}

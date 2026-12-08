@@ -1,0 +1,270 @@
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  Database,
+  Download,
+  Moon,
+  Plus,
+  RotateCcw,
+  Sun,
+  Upload,
+} from "lucide-react"
+import { useTheme } from "next-themes"
+
+import { BrandMark } from "@/components/brand-mark"
+import { OnboardingPanel } from "@/components/onboarding-panel"
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar"
+import { NAV_GROUPS, type ViewKey } from "@/config/navigation"
+import type { OnboardingStep } from "@/lib/onboarding"
+
+export interface AppSidebarProps {
+  view: ViewKey
+  onViewChange: (view: ViewKey) => void
+  /** 菜单项右侧的计数徽标，图标折叠时自动隐藏 */
+  badges?: Partial<Record<ViewKey, number>>
+  /** alert 用红色小标签，标识待处理（目前用于对账） */
+  badgeTones?: Partial<Record<ViewKey, "alert">>
+  /** 菜单项悬浮快捷操作（目前用于「资产账户」的 + 录入） */
+  onQuickAdd?: (view: ViewKey) => void
+  onImport?: () => void
+  onExport?: () => void
+  /** 新手引导步骤（由真实数据派生），渲染为侧栏「上手进度」清单 */
+  onboardingSteps?: OnboardingStep[]
+  /** 重新打开欢迎页 */
+  onReopenWelcome?: () => void
+}
+
+export function AppSidebar({
+  view,
+  onViewChange,
+  badges,
+  badgeTones,
+  onQuickAdd,
+  onImport,
+  onExport,
+  onboardingSteps,
+  onReopenWelcome,
+}: AppSidebarProps) {
+  const { isMobile, setOpenMobile } = useSidebar()
+  // 移动端是抽屉式侧栏：选中导航后应自动收起，避免遮挡页面内容。
+  function handleSelect(view: ViewKey) {
+    onViewChange(view)
+    if (isMobile) setOpenMobile(false)
+  }
+
+  return (
+    <Sidebar collapsible="icon" variant="inset">
+      {/* —— 品牌区：终端字标 + 极细边框徽记 —— */}
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" className="h-14 gap-3">
+              <div className="border-border-active bg-elevated flex aspect-square size-9 items-center justify-center border p-1.5">
+                <BrandMark aria-hidden className="size-full" />
+              </div>
+              <div className="grid flex-1 text-left leading-tight">
+                <span className="truncate text-[0.95rem] font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
+                  PWT<span className="text-[var(--finance-inflow)]">.</span>TERMINAL
+                </span>
+                <span className="amt truncate text-[0.56rem] tracking-[0.14em] text-[var(--text-muted)]">
+                  PRIVATE WEALTH TERMINAL
+                </span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      {/* —— 导航区：可折叠分组 + 菜单项（徽标 / 快捷操作）—— */}
+      <SidebarContent>
+        {NAV_GROUPS.map((group) => (
+          <Collapsible
+            key={group.label}
+            defaultOpen
+            className="group/collapsible"
+          >
+            <SidebarGroup>
+              <SidebarGroupLabel asChild>
+                <CollapsibleTrigger className="tracking-[0.16em] text-[0.62rem] font-semibold uppercase opacity-70">
+                  {group.label}
+                  <ChevronDown className="ml-auto size-3.5 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                </CollapsibleTrigger>
+              </SidebarGroupLabel>
+              <CollapsibleContent>
+                <SidebarGroupContent>
+                  {/* 菜单项之间留白，避免 active 与 hover 两个高亮块首尾相连 */}
+                  <SidebarMenu className="gap-1.5 py-0.5">
+                    {group.items.map((item) => {
+                      const badge = badges?.[item.value]
+                      const alert = badgeTones?.[item.value] === "alert" && Boolean(badge)
+                      return (
+                        <SidebarMenuItem key={item.value}>
+                          <SidebarMenuButton
+                            isActive={view === item.value}
+                            tooltip={item.hint}
+                            onClick={() => handleSelect(item.value)}
+                          >
+                            <item.icon aria-hidden />
+                            <span>{item.label}</span>
+                          </SidebarMenuButton>
+                          {badge ? (
+                            <SidebarMenuBadge
+                              className={
+                                alert
+                                  ? "bg-destructive text-white group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-2 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
+                                  : undefined
+                              }
+                              title={alert ? `有 ${badge} 项对账待处理` : undefined}
+                              aria-label={alert ? `有 ${badge} 项对账待处理` : undefined}
+                            >
+                              {badge}
+                            </SidebarMenuBadge>
+                          ) : null}
+                          {item.quickAdd && onQuickAdd ? (
+                            <SidebarMenuAction
+                              showOnHover
+                              aria-label={`新增${item.label}`}
+                              onClick={() => onQuickAdd(item.value)}
+                            >
+                              <Plus aria-hidden />
+                            </SidebarMenuAction>
+                          ) : null}
+                        </SidebarMenuItem>
+                      )
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </CollapsibleContent>
+            </SidebarGroup>
+          </Collapsible>
+        ))}
+
+        {/* —— 上手进度：由真实数据派生，点步骤直达对应模块 —— */}
+        {onboardingSteps && onboardingSteps.length > 0 ? (
+          <SidebarGroup>
+            <OnboardingPanel
+              steps={onboardingSteps}
+              onNavigate={handleSelect}
+            />
+          </SidebarGroup>
+        ) : null}
+      </SidebarContent>
+
+      {/* —— 底部区：官方 nav-user 组合（数据状态 + 快捷菜单）—— */}
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton
+                  size="lg"
+                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                >
+                  <div className="bg-sidebar-border text-sidebar-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                    <Database aria-hidden className="size-4" />
+                  </div>
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-medium">本地数据</span>
+                    <span className="text-muted-foreground truncate text-xs">
+                      server/data/db.json
+                    </span>
+                  </div>
+                  <ChevronsUpDown aria-hidden className="ml-auto size-4" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+              >
+                <DropdownMenuLabel className="text-muted-foreground p-0 font-normal">
+                  <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                    <Database aria-hidden className="size-4" />
+                    <div className="grid flex-1 leading-tight">
+                      <span className="truncate font-medium">本地数据</span>
+                      <span className="text-muted-foreground truncate text-xs">
+                        数据仅存于本机 db.json
+                      </span>
+                    </div>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onSelect={onImport}>
+                    <Upload aria-hidden />
+                    导入账单
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={onExport}>
+                    <Download aria-hidden />
+                    导出备份
+                  </DropdownMenuItem>
+                  {onReopenWelcome ? (
+                    <DropdownMenuItem onSelect={onReopenWelcome}>
+                      <RotateCcw aria-hidden />
+                      重新查看引导
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <ThemeMenuItems />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  )
+}
+
+/** 底部菜单里的外观切换（跟随 next-themes，与顶部按钮同源） */
+function ThemeMenuItems() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme !== "light"
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuItem onSelect={() => setTheme("light")}>
+        <Sun aria-hidden />
+        浅色主题
+        {!isDark ? <span className="ml-auto text-xs">当前</span> : null}
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setTheme("dark")}>
+        <Moon aria-hidden />
+        深色主题
+        {isDark ? <span className="ml-auto text-xs">当前</span> : null}
+      </DropdownMenuItem>
+    </DropdownMenuGroup>
+  )
+}

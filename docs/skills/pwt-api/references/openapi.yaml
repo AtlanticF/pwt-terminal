@@ -1,0 +1,1126 @@
+openapi: 3.1.0
+info:
+  title: PWT · Private Wealth Terminal API
+  version: 1.0.0
+  summary: 本地优先的个人财务终端后端接口
+  description: |
+    零依赖 Node 后端（`server/index.mjs`），数据落在 `server/data/db.json`。
+
+    ## 接入约定
+    - Base URL：`http://127.0.0.1:3001`（前端经 Vite `/api` 代理访问）
+    - 所有响应为 `application/json; charset=utf-8`，SSE 流除外（`text/event-stream`）
+    - 无鉴权：仅绑定可信本地网络，请勿公网暴露
+    - 写操作返回 201（新增）/ 200（更新、删除）；校验失败返回 400，未找到返回 404
+    - 所有记录由客户端生成 `id` 后提交，服务端不做自增
+
+    ## 数据模型
+    完整 TypeScript 定义见 `src/data/types.ts`（前端）与 `src/data/analysis.ts`（分析结构）。
+  contact:
+    name: PWT Maintainers
+  license:
+    name: Apache-2.0
+
+servers:
+  - url: http://127.0.0.1:3001
+    description: 本地后端（npm run dev 时由 concurrently 启动）
+  - url: http://localhost:5174
+    description: 前端开发服务器，/api 会被代理到 3001
+
+tags:
+  - name: System
+    description: 健康检查与整体状态
+  - name: Categories
+    description: 现金流分类（可自定义）
+  - name: Accounts
+    description: 资产账户
+  - name: Liabilities
+    description: 负债
+  - name: MonthlyClose
+    description: 月度扎账快照（按月 upsert）
+  - name: CashFlows
+    description: 现金流入 / 流出流水
+  - name: AccountTxns
+    description: 资产账户收支（收入 / 支出 / 转账）
+  - name: Reconcile
+    description: 月度对账标记（按月 upsert）
+  - name: Family
+    description: 家庭流出与母亲债务档案
+  - name: Receivables
+    description: 朋友应收债权
+  - name: Import
+    description: CSV 解析后的批量导入
+  - name: Analysis
+    description: 月度现金流分析（AI / 本地规则）与 SSE 进度
+
+paths:
+  /api/health:
+    get:
+      tags: [System]
+      summary: 健康检查
+      description: 不读写数据文件，用于探活。
+      responses:
+        "200":
+          description: 服务在线
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: true }
+
+  /api/state:
+    get:
+      tags: [System]
+      summary: 读取全量状态
+      description: 一次性返回所有集合，前端启动时调用；读取时会自动为缺失 recordedAt 的流水兜底。
+      responses:
+        "200":
+          description: 全量数据快照
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/State"
+
+  /api/cash-flow-categories:
+    get:
+      tags: [Categories]
+      summary: 获取当前生效分类
+      responses:
+        "200":
+          description: 生效分类；某一侧为空时回落到内置默认
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashFlowCategories"
+    put:
+      tags: [Categories]
+      summary: 保存自定义分类（可联动改名）
+      description: |
+        可带 `rename` 字段，把历史流水里来自 `from` 的分类值改写成 `to`，避免留下孤儿分类。
+        单侧最多 60 项、名称最多 16 字，重复与空白会被去重 / 丢弃。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashFlowCategoriesUpdate"
+      responses:
+        "200":
+          description: 保存后的生效分类
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CashFlowCategories"
+                  - type: object
+                    required: [renamed]
+                    properties:
+                      renamed:
+                        type: integer
+                        description: 被联动改写的历史流水笔数
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Categories]
+      summary: 恢复内置默认分类
+      description: 仅把配置置空；已录入流水上的分类名不会被改写。
+      responses:
+        "200":
+          description: 内置默认分类
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashFlowCategories"
+
+  /api/accounts:
+    post:
+      tags: [Accounts]
+      summary: 新增资产账户
+      requestBody:
+        $ref: "#/components/requestBodies/Account"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/accounts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Accounts]
+      summary: 更新资产账户（整条替换）
+      requestBody:
+        $ref: "#/components/requestBodies/Account"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Accounts]
+      summary: 删除资产账户
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/liabilities:
+    post:
+      tags: [Liabilities]
+      summary: 新增负债
+      requestBody:
+        $ref: "#/components/requestBodies/Liability"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiabilityRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/liabilities/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Liabilities]
+      summary: 更新负债（整条替换）
+      requestBody:
+        $ref: "#/components/requestBodies/Liability"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiabilityRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Liabilities]
+      summary: 删除负债
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/monthly-close:
+    post:
+      tags: [MonthlyClose]
+      summary: 保存某月扎账（按 month upsert）
+      description: 同月份重复提交会覆盖旧记录；记录按月份倒序存放。
+      requestBody:
+        $ref: "#/components/requestBodies/MonthlyClose"
+      responses:
+        "201":
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyCloseRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/monthly-close/{month}:
+    parameters:
+      - $ref: "#/components/parameters/Month"
+    delete:
+      tags: [MonthlyClose]
+      summary: 删除某月扎账
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/cash-flows:
+    post:
+      tags: [CashFlows]
+      summary: 新增一笔现金流
+      description: 必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。
+      requestBody:
+        $ref: "#/components/requestBodies/CashFlow"
+      responses:
+        "201":
+          description: 新增成功（返回补齐 recordedAt 后的记录）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashFlowRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/cash-flows/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [CashFlows]
+      summary: 更新一笔现金流
+      description: 编辑不改变记录时间：优先用请求带回的 `recordedAt`，其次沿用库中原值。
+      requestBody:
+        $ref: "#/components/requestBodies/CashFlow"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashFlowRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [CashFlows]
+      summary: 删除一笔现金流
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/account-txns:
+    post:
+      tags: [AccountTxns]
+      summary: 新增账户收支
+      description: 转账必须提供与 `accountId` 不同的 `counterAccountId`；金额必须为正数。
+      requestBody:
+        $ref: "#/components/requestBodies/AccountTxn"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTxn"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/account-txns/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [AccountTxns]
+      summary: 更新账户收支
+      requestBody:
+        $ref: "#/components/requestBodies/AccountTxn"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTxn"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [AccountTxns]
+      summary: 删除账户收支
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/reconcile:
+    post:
+      tags: [Reconcile]
+      summary: 保存某月对账标记（按 month upsert）
+      requestBody:
+        $ref: "#/components/requestBodies/Reconcile"
+      responses:
+        "200":
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconcileRecord"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/reconcile/{month}:
+    parameters:
+      - $ref: "#/components/parameters/Month"
+    delete:
+      tags: [Reconcile]
+      summary: 删除某月对账标记
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/family-payments:
+    post:
+      tags: [Family]
+      summary: 新增家庭流出（代母偿债 / 家庭日常支持）
+      requestBody:
+        $ref: "#/components/requestBodies/FamilyPayment"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPayment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/family-payments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [Family]
+      summary: 删除家庭流出记录
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/mother-debts:
+    post:
+      tags: [Family]
+      summary: 新增母亲债务档案
+      requestBody:
+        $ref: "#/components/requestBodies/MotherDebt"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MotherDebt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/mother-debts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Family]
+      summary: 更新母亲债务档案
+      requestBody:
+        $ref: "#/components/requestBodies/MotherDebt"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MotherDebt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Family]
+      summary: 删除母亲债务档案
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/friend-receivables:
+    post:
+      tags: [Receivables]
+      summary: 新增朋友应收债权
+      requestBody:
+        $ref: "#/components/requestBodies/FriendReceivable"
+      responses:
+        "201":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendReceivable"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/friend-receivables/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [Receivables]
+      summary: 更新朋友应收债权
+      requestBody:
+        $ref: "#/components/requestBodies/FriendReceivable"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendReceivable"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Receivables]
+      summary: 删除朋友应收债权
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/import:
+    post:
+      tags: [Import]
+      summary: 批量导入（CSV 解析后的记录）
+      description: 逐条校验必要字段，无效行跳过；现金流会自动补 recordedAt。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportRequest"
+      responses:
+        "201":
+          description: 导入结果统计
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/analysis/config:
+    get:
+      tags: [Analysis]
+      summary: 读取 AI 接入配置（Key 已掩码）
+      responses:
+        "200":
+          description: 脱敏配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiConfig"
+    post:
+      tags: [Analysis]
+      summary: 保存 AI 接入配置（立即生效，无需重启）
+      description: 无实际改动时返回 400。明文 Key 只写本地文件，接口永远只返回掩码。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiConfigInput"
+      responses:
+        "200":
+          description: 保存后的脱敏配置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiConfig"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/analysis/test:
+    post:
+      tags: [Analysis]
+      summary: 连通性测试（发一条 hello）
+      description: "可选覆盖 baseUrl / apiKey / model；失败也返回 200，用 `ok: false` 与 `error` 表达。"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baseUrl: { type: string }
+                apiKey: { type: string }
+                model: { type: string }
+      responses:
+        "200":
+          description: 测试结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTestResult"
+
+  /api/analysis:
+    get:
+      tags: [Analysis]
+      summary: 列出所有已保存的月度分析
+      responses:
+        "200":
+          description: 分析结果数组（按月份倒序）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthAnalysis"
+
+  /api/analysis/{month}:
+    parameters:
+      - $ref: "#/components/parameters/Month"
+    get:
+      tags: [Analysis]
+      summary: 读取某月分析（仅已保存结果）
+      responses:
+        "200":
+          description: 分析结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthAnalysis"
+        "404":
+          description: 该月还没有分析结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags: [Analysis]
+      summary: 同步生成某月分析（分批并发 + 重试）
+      description: |
+        未配置 API Key 时自动使用本地规则引擎，返回结构相同，只是文案为模板生成。
+        已有缓存且 `force` 不为真时直接返回缓存。
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+                  description: 为 true 时忽略缓存重新分析
+      responses:
+        "200":
+          description: 命中缓存
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthAnalysis"
+        "201":
+          description: 分析完成
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthAnalysis"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Analysis]
+      summary: 删除某月分析
+      responses:
+        "200":
+          $ref: "#/components/schemas/DeleteResult"
+
+  /api/analysis/{month}/stream:
+    parameters:
+      - $ref: "#/components/parameters/Month"
+      - name: force
+        in: query
+        required: false
+        description: "传 1 表示忽略缓存重新分析（前端 EventSource 使用）"
+        schema:
+          type: string
+          enum: ["0", "1"]
+    get:
+      tags: [Analysis]
+      summary: SSE 进度流（边分析边推送）
+      description: |
+        `Content-Type: text/event-stream`。事件：`progress` / `result` / `fail`。
+        前端用 EventSource 接收；失败时回退到同步 `POST /api/analysis/{month}`。
+      responses:
+        "200":
+          description: 事件流
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  `event: progress\ndata: {"phase":"classify","done":3,"total":12,"ratio":0.25,"message":"..."}\n\n`
+                  结束时发送 `event: result` + MonthAnalysis，或 `event: fail` + Error。
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: 记录 ID（客户端生成）
+      schema:
+        type: string
+    Month:
+      name: month
+      in: path
+      required: true
+      description: 月份，格式 YYYY-MM
+      schema:
+        type: string
+        pattern: "^\\d{4}-\\d{2}$"
+
+  responses:
+    BadRequest:
+      description: 请求字段缺失或非法
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: 记录不存在
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  requestBodies:
+    Account:
+      required: true
+      description: 必须含 `id` 与 `name`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AssetAccount"
+    Liability:
+      required: true
+      description: 必须含 `id` 与 `name`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/LiabilityRecord"
+    MonthlyClose:
+      required: true
+      description: 必须含 `month`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MonthlyCloseRecord"
+    CashFlow:
+      required: true
+      description: 新增时必须含 `id` / `month` / `type` / `amount`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CashFlowRecord"
+    AccountTxn:
+      required: true
+      description: 必须含 `id` / `date` / `kind` / `accountId` 与正数 `amount`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AccountTxn"
+    Reconcile:
+      required: true
+      description: 必须含 `month` / `status` / `adjustment` / `reason`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ReconcileRecord"
+    FamilyPayment:
+      required: true
+      description: 必须含 `id` / `month` / `amount`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/FamilyPayment"
+    MotherDebt:
+      required: true
+      description: 必须含 `id` / `creditor` / `principal`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MotherDebt"
+    FriendReceivable:
+      required: true
+      description: 必须含 `id` / `name` / `originalAmount`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/FriendReceivable"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: 人类可读的错误信息
+
+    DeleteResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted:
+          type: integer
+          description: 实际删除的条数
+
+    State:
+      type: object
+      description: 全量数据快照
+      required:
+        [accounts, liabilities, monthlyClose, familyPayments, friendReceivables,
+         motherDebts, cashFlows, accountTxns, reconciles, monthlyAnalyses, cashFlowCategories]
+      properties:
+        accounts:
+          type: array
+          items: { $ref: "#/components/schemas/AssetAccount" }
+        liabilities:
+          type: array
+          items: { $ref: "#/components/schemas/LiabilityRecord" }
+        monthlyClose:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyCloseRecord" }
+        familyPayments:
+          type: array
+          items: { $ref: "#/components/schemas/FamilyPayment" }
+        friendReceivables:
+          type: array
+          items: { $ref: "#/components/schemas/FriendReceivable" }
+        motherDebts:
+          type: array
+          items: { $ref: "#/components/schemas/MotherDebt" }
+        cashFlows:
+          type: array
+          items: { $ref: "#/components/schemas/CashFlowRecord" }
+        accountTxns:
+          type: array
+          items: { $ref: "#/components/schemas/AccountTxn" }
+        reconciles:
+          type: array
+          items: { $ref: "#/components/schemas/ReconcileRecord" }
+        monthlyAnalyses:
+          type: array
+          items: { $ref: "#/components/schemas/MonthAnalysis" }
+        cashFlowCategories:
+          oneOf:
+            - $ref: "#/components/schemas/CashFlowCategories"
+            - type: "null"
+              description: null 表示尚未自定义，使用内置默认
+
+    AssetAccount:
+      type: object
+      description: 资产账户；期末价值以最近一次扎账快照为准
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string, description: 账户 / 资产名称 }
+        category: { type: string, description: 现金与存款 / 基金 / 股票 / 加密货币 / 房产 / 债券 / 其他 }
+        currency: { type: string, description: CNY / USD / HKD / BTC / ETH / USDT }
+        amount: { type: number, description: 原币种金额 }
+        cnyValue: { type: number, description: 折合人民币 }
+        risk: { type: string, enum: [低, 中, 高] }
+        liquidity: { type: string, enum: [高, 中, 低] }
+        tags: { type: array, items: { type: string } }
+        date: { type: string, description: 录入 / 更新日期 }
+        note: { type: string }
+
+    LiabilityRecord:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        currency: { type: string }
+        amount: { type: number }
+        cnyValue: { type: number }
+        date: { type: string }
+        note: { type: string }
+
+    MonthlyCloseEntry:
+      type: object
+      required: [accountId, name, cnyValue]
+      properties:
+        accountId: { type: string }
+        name: { type: string, description: 账户名快照（账户删除后仍保留） }
+        category: { type: string }
+        currency: { type: string }
+        cnyValue: { type: number }
+
+    MonthlyCloseRecord:
+      type: object
+      required: [id, month, entries]
+      properties:
+        id: { type: string }
+        month: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyCloseEntry" }
+        assets: { type: number, description: 当月总资产 = entries 合计 }
+        liabilities: { type: number }
+        netAssets: { type: number }
+        date: { type: string }
+        note: { type: string }
+
+    CashFlowCategories:
+      type: object
+      required: [inflow, outflow, customized]
+      properties:
+        inflow: { type: array, items: { type: string } }
+        outflow: { type: array, items: { type: string } }
+        customized: { type: boolean, description: false 表示当前为内置默认 }
+
+    CashFlowCategoriesUpdate:
+      type: object
+      description: inflow / outflow 至少提供一个数组
+      properties:
+        inflow: { type: array, items: { type: string }, maxItems: 60 }
+        outflow: { type: array, items: { type: string }, maxItems: 60 }
+        rename:
+          type: object
+          description: 可选：联动改写历史流水的分类名
+          properties:
+            type: { type: string, enum: [inflow, outflow] }
+            from: { type: string }
+            to: { type: string }
+
+    CashFlowRecord:
+      type: object
+      required: [id, date, month, type, category, amount]
+      properties:
+        id: { type: string }
+        date: { type: string, description: 业务发生日期 YYYY-MM-DD }
+        month: { type: string, description: 月份 YYYY-MM，由 date 派生 }
+        type: { type: string, enum: [inflow, outflow] }
+        category: { type: string }
+        amount: { type: number, description: 金额（元） }
+        note: { type: string }
+        recordedAt:
+          type: string
+          description: 记录时间 YYYY-MM-DD HH:mm:ss（本地时区），与业务日期相区分
+
+    AccountTxn:
+      type: object
+      required: [id, date, month, kind, accountId, amount]
+      properties:
+        id: { type: string }
+        date: { type: string, description: YYYY-MM-DD }
+        month: { type: string, description: YYYY-MM }
+        kind: { type: string, enum: [income, expense, transfer] }
+        accountId: { type: string, description: 收入入账账户 / 支出出账账户 / 转账转出账户 }
+        counterAccountId: { type: string, description: 转账的转入账户；非转账为空串 }
+        amount: { type: number, exclusiveMinimum: 0 }
+        note: { type: string }
+
+    ReconcileRecord:
+      type: object
+      required: [month, status, adjustment, reason]
+      properties:
+        id: { type: string }
+        month: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        status: { type: string, enum: [open, matched, pending] }
+        adjustment: { type: number, description: 对账调整（元），正数为「多了」 }
+        reason: { type: string, enum: ["", valuation, liability] }
+        note: { type: string }
+
+    FamilyPayment:
+      type: object
+      required: [id, month, date, kind, amount]
+      properties:
+        id: { type: string }
+        month: { type: string }
+        date: { type: string }
+        kind: { type: string, enum: [代母偿债, 家庭日常支持] }
+        amount: { type: number }
+        creditor: { type: string }
+        note: { type: string }
+
+    MotherDebt:
+      type: object
+      required: [id, creditor, principal]
+      properties:
+        id: { type: string }
+        creditor: { type: string }
+        category: { type: string }
+        principal: { type: number }
+        paid: { type: number }
+        monthlyPayment: { type: number }
+        startDate: { type: string, description: YYYY-MM-DD }
+        note: { type: string }
+
+    Repayment:
+      type: object
+      required: [id, date, amount]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        amount: { type: number }
+        note: { type: string }
+
+    FriendReceivable:
+      type: object
+      required: [id, name, originalAmount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        date: { type: string }
+        originalAmount: { type: number, description: 账面原值 }
+        recoverableEstimate: { type: number, description: 保守可回收评估 }
+        note: { type: string }
+        repayments:
+          type: array
+          items: { $ref: "#/components/schemas/Repayment" }
+
+    ImportRequest:
+      type: object
+      description: 至少提供一个非空数组
+      properties:
+        accounts: { type: array, items: { type: object } }
+        liabilities: { type: array, items: { type: object } }
+        cashFlows: { type: array, items: { type: object } }
+
+    ImportResult:
+      type: object
+      required: [imported, skipped]
+      properties:
+        imported:
+          type: object
+          required: [accounts, liabilities, cashFlows]
+          properties:
+            accounts: { type: integer }
+            liabilities: { type: integer }
+            cashFlows: { type: integer }
+        skipped:
+          type: object
+          required: [accounts, liabilities, cashFlows]
+          properties:
+            accounts: { type: integer }
+            liabilities: { type: integer }
+            cashFlows: { type: integer }
+
+    AiConfig:
+      type: object
+      required: [configured, hasKey, keyHint, baseUrl, model, source, updatedAt, timeoutMs]
+      properties:
+        configured: { type: boolean }
+        hasKey: { type: boolean }
+        keyHint: { type: string, description: 掩码后的 Key，如 sk-abcd****wxyz }
+        baseUrl: { type: string }
+        model: { type: string }
+        source: { type: string, enum: [ui, env, none] }
+        updatedAt: { type: string, format: date-time }
+        timeoutMs: { type: integer }
+
+    AiConfigInput:
+      type: object
+      description: 至少一个字段非空；apiKey 为明文，仅写本地
+      properties:
+        baseUrl: { type: string }
+        apiKey: { type: string }
+        model: { type: string }
+        timeoutMs: { type: integer }
+
+    AiTestResult:
+      type: object
+      required: [ok, endpoint, model]
+      properties:
+        ok: { type: boolean }
+        endpoint: { type: string }
+        model: { type: string }
+        reply: { type: string }
+        containsHello: { type: boolean }
+        latencyMs: { type: integer }
+        error: { type: string }
+
+    AnalysisProgress:
+      type: object
+      required: [phase, done, total, message, ratio]
+      properties:
+        phase: { type: string, enum: [prepare, classify, summary, done] }
+        done: { type: integer }
+        total: { type: integer }
+        message: { type: string }
+        ratio: { type: number, minimum: 0, maximum: 1 }
+
+    FlowClassification:
+      type: object
+      required: [id, level, reason]
+      properties:
+        id: { type: string }
+        level: { type: string, enum: [necessary, moderate, unnecessary] }
+        reason: { type: string }
+
+    CategoryBreakdown:
+      type: object
+      required: [category, amount, level, share]
+      properties:
+        category: { type: string }
+        amount: { type: number }
+        level: { type: string, enum: [necessary, moderate, unnecessary] }
+        share: { type: number, description: 占当月流出的百分比 }
+
+    MonthAnalysis:
+      type: object
+      required: [schemaVersion, month, generatedAt, signature, engine, model,
+                 isPartialMonth, progress, totals, score, scoreFormula, scoreBreakdown,
+                 classifications, categories, highlights, risks, actions, summary]
+      properties:
+        schemaVersion: { type: integer }
+        month: { type: string }
+        generatedAt: { type: string, format: date-time }
+        signature: { type: string, description: 数据指纹，流水变动后提示重新分析 }
+        engine: { type: string, enum: [ai, mixed, rule] }
+        model: { type: string }
+        isPartialMonth: { type: boolean }
+        progress:
+          type: object
+          required: [passed, total, ratio]
+          properties:
+            passed: { type: integer }
+            total: { type: integer }
+            ratio: { type: number }
+        totals:
+          type: object
+          required: [inflow, outflow, net, necessary, moderate, unnecessary, rigidCash, flexibleCash, savingsRate]
+          properties:
+            inflow: { type: number }
+            outflow: { type: number }
+            net: { type: number }
+            necessary: { type: number }
+            moderate: { type: number }
+            unnecessary: { type: number }
+            rigidCash: { type: number, description: 必要 + 中等必要 × 50% }
+            flexibleCash: { type: number, description: 中等必要 × 50% + 非必要 }
+            savingsRate: { type: number }
+        score: { type: number }
+        scoreFormula: { type: number }
+        scoreBreakdown:
+          type: object
+          required: [savings, structure, coverage, buffer]
+          properties:
+            savings: { type: number }
+            structure: { type: number }
+            coverage: { type: number }
+            buffer: { type: number }
+        classifications:
+          type: array
+          items: { $ref: "#/components/schemas/FlowClassification" }
+        categories:
+          type: array
+          items: { $ref: "#/components/schemas/CategoryBreakdown" }
+        highlights: { type: array, items: { type: string } }
+        risks: { type: array, items: { type: string } }
+        actions: { type: array, items: { type: string } }
+        summary: { type: string }
+        projected:
+          oneOf:
+            - type: object
+              required: [outflow, net, note]
+              properties:
+                outflow: { type: number }
+                net: { type: number }
+                note: { type: string }
+            - type: "null"
+        comparison:
+          oneOf:
+            - type: object
+              required: [month, inflowDelta, outflowDelta, netDelta]
+              properties:
+                month: { type: string }
+                inflowDelta: { type: number }
+                outflowDelta: { type: number }
+                netDelta: { type: number }
+            - type: "null"
+        warning: { type: string, description: 降级 / 失败提示 }
