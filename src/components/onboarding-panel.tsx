@@ -56,13 +56,13 @@ export function OnboardingPanel({ steps, onNavigate }: OnboardingPanelProps) {
                 type="button"
                 onClick={() => onNavigate(step.view)}
                 title={step.hint}
-                className="text-muted hover:text-primary flex w-full items-center gap-2 rounded-sm px-1.5 py-1.5 text-left text-[0.72rem] transition-colors"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex w-full items-center gap-2 rounded-sm px-1.5 py-1.5 text-left text-[0.72rem] transition-colors"
               >
                 <span
                   className={`flex size-4 shrink-0 items-center justify-center border ${
                     step.done
                       ? "border-[var(--finance-inflow)] text-[var(--finance-inflow)]"
-                      : "border-border-active"
+                      : "border-[var(--border-active)]"
                   }`}
                 >
                   {step.done ? <Check className="size-3" aria-hidden /> : null}

@@ -89,7 +89,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" className="h-14 gap-3">
-              <div className="border-border-active bg-elevated flex aspect-square size-9 items-center justify-center border p-1.5">
+              <div className="border-[var(--border-active)] bg-[var(--bg-elevated)] flex aspect-square size-9 items-center justify-center border p-1.5">
                 <BrandMark aria-hidden className="size-full" />
               </div>
               <div className="grid flex-1 text-left leading-tight">
