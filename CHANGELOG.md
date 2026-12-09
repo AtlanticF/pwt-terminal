@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* **ui:** 左下角菜单增加展开与 hover 动画 ([d1839fb](https://github.com/AtlanticF/pwt-terminal/commit/d1839fbb328229155fcc49188a6f9ec16f80fb84))
+
 ## 1.0.0 (2026-12-09)
 
 
