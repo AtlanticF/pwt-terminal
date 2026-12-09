@@ -131,6 +131,7 @@ export function AppSidebar({
                           <SidebarMenuButton
                             isActive={view === item.value}
                             tooltip={item.hint}
+                            data-tour={item.value === "ledger" ? "nav-ledger" : undefined}
                             onClick={() => handleSelect(item.value)}
                           >
                             <item.icon aria-hidden />

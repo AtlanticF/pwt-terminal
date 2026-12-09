@@ -1051,12 +1051,14 @@ server.listen(PORT, () => {
   ensureRecordedAt()
   console.log(`[PWT] Data directory: ${DATA_DIR}`)
   if (migrated.length > 0) {
-    console.log(`[PWT] 已从旧目录迁移 ${migrated.length} 个数据文件（原文件保留）：`)
+    console.log(
+      `[PWT] Migrated ${migrated.length} data file(s) from the legacy directory (originals kept):`
+    )
     for (const file of migrated) console.log(`       ${file}`)
   }
-  console.log(`[PWT] 数据文件：${DATA_FILE}`)
+  console.log(`[PWT] Data file: ${DATA_FILE}`)
   console.log(`[PWT] Local engine ready: http://127.0.0.1:${PORT}`)
   if (existsSync(join(DIST_DIR, "index.html"))) {
-    console.log(`[PWT] 离线界面：http://127.0.0.1:${PORT}（dist/ 已构建）`)
+    console.log(`[PWT] Offline UI: http://127.0.0.1:${PORT} (dist/ built)`)
   }
 })

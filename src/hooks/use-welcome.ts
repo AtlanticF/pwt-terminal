@@ -24,16 +24,20 @@ function writeSeen(value: boolean) {
  * finish / reopen 都是事件回调里写存储 + setState，符合 hooks 规则。
  */
 export function useWelcome() {
-  const [seen, setSeen] = useState(readSeen)
+  const [dismissed, setDismissed] = useState(readSeen)
+  const [replay, setReplay] = useState(false)
+
+  const tourActive = replay || !dismissed
 
   const finish = useCallback(() => {
     writeSeen(true)
-    setSeen(true)
+    setDismissed(true)
+    setReplay(false)
   }, [])
 
   const reopen = useCallback(() => {
-    setSeen(false)
+    setReplay(true)
   }, [])
 
-  return { seen, finish, reopen }
+  return { tourActive, finish, reopen }
 }

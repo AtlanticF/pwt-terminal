@@ -847,6 +847,19 @@ export const en: Record<string, string> = {
   "重新分析": "Re-analyze",
   "重新探测": "Retry detection",
   "重新查看引导": "Replay guide",
+  "新手引导": "Getting started",
+  "关闭引导": "Close tour",
+  "跳过": "Skip",
+  "开始使用": "Get started",
+  "数据留在本机": "Data stays local",
+  "账本写在本地 db.json，云端页面只负责展示。请确认顶栏显示「引擎已连接」；若未连接可点此配置本地 API。":
+    "Your ledger lives in local db.json; the cloud UI is display-only. Check the header shows Engine connected; if not, open this badge to set the local API.",
+  "先记一笔账": "Record something",
+  "用「录入资产」登记账户，或在侧栏打开「资产账户」「现金流」记录日常收支。":
+    "Use Add asset to register accounts, or open Asset accounts / Cash flow in the sidebar for day-to-day entries.",
+  "月末扎账与对账": "Month-end close & reconcile",
+  "每月在「月度扎账」登记各账户期末余额，再到「对账核验」核对净资产变动是否说得通。":
+    "Each month, enter ending balances under Monthly close, then use Reconcile to verify net worth changes add up.",
   "重置": "Reset",
   "金额 CNY": "Amount CNY",
   "金额": "Amount",
