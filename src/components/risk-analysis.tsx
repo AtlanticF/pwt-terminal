@@ -1,6 +1,5 @@
 import { useMemo } from "react"
 import {
-  AlertTriangle,
   Banknote,
   Coins,
   Droplets,
@@ -10,7 +9,6 @@ import {
 
 import { TableCard } from "@/components/table-card"
 import { EmptyState } from "@/components/empty-state"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -27,14 +25,16 @@ import {
 import type { AssetAccount, Liquidity, RiskLevel } from "@/data/types"
 import { LEVEL_FILL, LIQUIDITY_BADGE, RISK_BADGE } from "@/lib/labels"
 import {
+  computeConcentration,
+  CONCENTRATION_WARN_THRESHOLD,
+  riskTotalAssets,
+} from "@/lib/risk"
+import {
   LiquidityChart,
   type LiquidityBucket,
 } from "@/components/charts/liquidity-chart"
 import { RiskChart, type RiskBucket } from "@/components/charts/risk-chart"
 import { CNY, CopyablePercent } from "@/components/copyable-number"
-
-const CONCENTRATION_WARN_THRESHOLD = 30 // 单账户超过 30% 总资产触发警告
-const HIGH_RISK_WARN_THRESHOLD = 40 // 高风险超过 40% 总资产触发警告
 
 export function RiskAnalysis({
   accounts,
@@ -44,7 +44,7 @@ export function RiskAnalysis({
   receivablesBook: number
 }) {
   const totalAssets = useMemo(
-    () => accounts.reduce((s, a) => s + a.cnyValue, 0) + receivablesBook,
+    () => riskTotalAssets(accounts, receivablesBook),
     [accounts, receivablesBook]
   )
 
@@ -97,30 +97,10 @@ export function RiskAnalysis({
   }, [accounts, receivablesBook])
 
   // Top 集中度（按账户金额占比 + 应收债权单独一行）
-  const concentration = useMemo(() => {
-    const rows = accounts
-      .map((a) => ({
-        name: a.name,
-        category: a.category,
-        risk: a.risk,
-        liquidity: a.liquidity,
-        amount: a.cnyValue,
-        pct: totalAssets > 0 ? (a.cnyValue / totalAssets) * 100 : 0,
-      }))
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 6)
-    if (receivablesBook > 0) {
-      rows.push({
-        name: "应收债权（合并）",
-        category: "应收债权",
-        risk: "高",
-        liquidity: "低",
-        amount: receivablesBook,
-        pct: totalAssets > 0 ? (receivablesBook / totalAssets) * 100 : 0,
-      })
-    }
-    return rows.sort((a, b) => b.amount - a.amount).slice(0, 7)
-  }, [accounts, receivablesBook, totalAssets])
+  const concentration = useMemo(
+    () => computeConcentration(accounts, receivablesBook, totalAssets),
+    [accounts, receivablesBook, totalAssets]
+  )
 
   const highLiquidAmount =
     liquidityBuckets.find((b) => b.level === "高")?.amount ?? 0
@@ -133,38 +113,6 @@ export function RiskAnalysis({
   const cashAvailablePct =
     totalAssets > 0 ? (highLiquidAmount / totalAssets) * 100 : 0
   const highRiskPct = totalAssets > 0 ? (highRiskAmount / totalAssets) * 100 : 0
-
-  // 警告项
-  const warnings: { id: string; danger: boolean; text: string }[] = []
-  if (highLiquidAmount === 0) {
-    warnings.push({
-      id: "no-cash",
-      danger: true,
-      text: "无任何高流动性资产，紧急情况下可动用资金为 0。",
-    })
-  } else if (cashAvailablePct < 15) {
-    warnings.push({
-      id: "low-cash",
-      danger: true,
-      text: `高流动性资产仅占 ${cashAvailablePct.toFixed(1)}%（应急资金建议 ≥15%）。`,
-    })
-  }
-  if (highRiskPct > HIGH_RISK_WARN_THRESHOLD) {
-    warnings.push({
-      id: "high-risk",
-      danger: true,
-      text: `高风险敞口占 ${highRiskPct.toFixed(1)}%（含应收债权），超过 ${HIGH_RISK_WARN_THRESHOLD}% 警戒线。`,
-    })
-  }
-  for (const r of concentration) {
-    if (r.pct >= CONCENTRATION_WARN_THRESHOLD && r.category !== "应收债权") {
-      warnings.push({
-        id: `conc-${r.name}`,
-        danger: false,
-        text: `「${r.name}」单账户占比 ${r.pct.toFixed(1)}%，集中度过高。`,
-      })
-    }
-  }
 
   const statCards = [
     {
@@ -231,20 +179,6 @@ export function RiskAnalysis({
           <StatCard key={card.title} {...card} />
         ))}
       </div>
-
-      {warnings.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          {warnings.map((w) => (
-            <Alert key={w.id} variant={w.danger ? "destructive" : "default"}>
-              <AlertTriangle aria-hidden />
-              <AlertTitle>
-                {w.danger ? "风险警示" : "集中度提示"}
-              </AlertTitle>
-              <AlertDescription>{w.text}</AlertDescription>
-            </Alert>
-          ))}
-        </div>
-      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <LiquidityChart data={liquidityBuckets} />

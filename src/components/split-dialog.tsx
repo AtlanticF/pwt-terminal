@@ -136,7 +136,7 @@ export function SplitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-[680px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Split className="size-4" aria-hidden /> 拆分账单
@@ -147,12 +147,12 @@ export function SplitDialog({
         </DialogHeader>
 
         {record && (
-          <div className="border-border-subtle bg-elevated flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-[11px]">
-            <span className="text-secondary truncate">
-              {record.date} · <span className="text-primary font-medium">{record.note || record.category}</span>
-              <span className="text-muted"> · {record.category}</span>
+          <div className="border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-[11px]">
+            <span className="text-[var(--text-secondary)] truncate">
+              {record.date} · <span className="text-[var(--text-primary)] font-medium">{record.note || record.category}</span>
+              <span className="text-[var(--text-muted)]"> · {record.category}</span>
             </span>
-            <span className="amt text-primary font-semibold">原 ¥{record.amount.toFixed(2)}</span>
+            <span className="amt text-[var(--text-primary)] font-semibold">原 ¥{record.amount.toFixed(2)}</span>
           </div>
         )}
 
@@ -217,9 +217,9 @@ export function SplitDialog({
         </div>
 
         <div className="rule-top flex items-center justify-between pt-3 text-[11px]">
-          <span className="text-secondary">
-            已拆 <span className="amt text-primary">{parts.length}</span> 笔 · 合计{" "}
-            <span className="amt text-primary">¥{(sumCents / 100).toFixed(2)}</span>
+          <span className="text-[var(--text-secondary)]">
+            已拆 <span className="amt text-[var(--text-primary)]">{parts.length}</span> 笔 · 合计{" "}
+            <span className="amt text-[var(--text-primary)]">¥{(sumCents / 100).toFixed(2)}</span>
           </span>
           <span className={`amt font-semibold ${diffCents === 0 ? "text-[var(--finance-inflow)]" : "text-[var(--finance-outflow)]"}`}>
             {diffCents === 0

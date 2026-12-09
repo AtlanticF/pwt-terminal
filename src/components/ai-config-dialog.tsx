@@ -1,5 +1,16 @@
 import { useState } from "react"
-import { CheckCircle2, Eye, EyeOff, Loader2, Send, ShieldCheck, XCircle } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Send,
+  Settings,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -19,10 +30,63 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 
 import { AI_PRESETS, type AiConfig, type AiTestResult } from "@/data/analysis"
 import { saveAiConfig, testAiConnection } from "@/lib/api"
+
+const STEPS = [
+  { id: 0, label: "服务端点", hint: "选服务商或填 BASE URL" },
+  { id: 1, label: "模型与密钥", hint: "模型名、API Key、超时" },
+  { id: 2, label: "测试并保存", hint: "连通测试后落盘" },
+]
+
+function StepRail({ step }: { step: number }) {
+  return (
+    <ol className="flex items-stretch gap-1.5 border-b border-[var(--border-subtle)] pb-3">
+      {STEPS.map((s, i) => {
+        const done = i < step
+        const active = i === step
+        return (
+          <li key={s.id} className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div
+              className={cn(
+                "h-[2px] w-full transition-colors",
+                done || active
+                  ? "bg-[var(--finance-inflow)]"
+                  : "bg-[var(--border-subtle)]"
+              )}
+            />
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={cn(
+                  "amt text-[0.62rem] font-semibold",
+                  done || active
+                    ? "text-[var(--finance-inflow)]"
+                    : "text-[var(--text-muted)]"
+                )}
+              >
+                {done ? "✓" : String(i + 1).padStart(2, "0")}
+              </span>
+              <span
+                className={cn(
+                  "truncate text-[10px] font-semibold",
+                  active
+                    ? "text-[var(--text-primary)]"
+                    : done
+                      ? "text-[var(--text-secondary)]"
+                      : "text-[var(--text-muted)]"
+                )}
+              >
+                {s.label}
+              </span>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 function PresetChips({
   options,
@@ -38,7 +102,7 @@ function PresetChips({
           key={option}
           type="button"
           onClick={() => onPick(option)}
-          className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+          className="rounded-sm border border-[var(--border-subtle)] px-2 py-1 text-[10px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
         >
           {option}
         </button>
@@ -58,6 +122,7 @@ export function AiConfigDialog({
   config: AiConfig | null
   onSaved: (config: AiConfig) => void
 }) {
+  const [step, setStep] = useState(0)
   const [baseUrl, setBaseUrl] = useState("")
   const [model, setModel] = useState("")
   const [apiKey, setApiKey] = useState("")
@@ -72,6 +137,7 @@ export function AiConfigDialog({
   if (open !== prevOpen) {
     setPrevOpen(open)
     if (open) {
+      setStep(0)
       setBaseUrl(config?.baseUrl ?? "")
       setModel(config?.model ?? "")
       setApiKey("")
@@ -85,6 +151,7 @@ export function AiConfigDialog({
 
   const keyHint = config?.keyHint ?? ""
   const usingSavedKey = !apiKey.trim() && Boolean(keyHint)
+  const canNext = step === 0 ? Boolean(baseUrl.trim()) : step === 1 ? Boolean(model.trim()) : true
 
   async function handleTest() {
     setTesting(true)
@@ -137,82 +204,91 @@ export function AiConfigDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
-          <DialogTitle>AI 接入配置</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Settings className="size-4" aria-hidden /> AI 接入配置
+          </DialogTitle>
           <DialogDescription>
-            使用 OpenAI 标准的 <code className="rounded bg-muted px-1">/chat/completions</code>{" "}
-            接口。配置保存在本地
-            <code className="rounded bg-muted px-1">server/data/ai-config.json</code>，不会上传。
+            三步完成：填端点 → 配模型与密钥 → 测试保存。OpenAI 兼容接口，配置只存本地。
           </DialogDescription>
         </DialogHeader>
 
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="ai-base-url">BASE URL</FieldLabel>
-            <Input
-              id="ai-base-url"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://api.deepseek.com/v1"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <FieldDescription>
-              以 <code>/v1</code> 结尾的服务地址，不要带 /chat/completions
-            </FieldDescription>
-            <PresetChips
-              options={AI_PRESETS.map((p) => p.baseUrl)}
-              onPick={setBaseUrl}
-            />
-          </Field>
+        <StepRail step={step} />
 
-          <Field>
-            <FieldLabel htmlFor="ai-model">模型名称</FieldLabel>
-            <Input
-              id="ai-model"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="deepseek-chat"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <PresetChips
-              options={Array.from(new Set(AI_PRESETS.flatMap((p) => p.models)))}
-              onPick={setModel}
-            />
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor="ai-key">API Key</FieldLabel>
-            <div className="relative">
+        {/* —— Step 1：服务端点 —— */}
+        {step === 0 ? (
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="ai-base-url">BASE URL</FieldLabel>
               <Input
-                id="ai-key"
-                type={showKey ? "text" : "password"}
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder={keyHint ? `已保存：${keyHint}（留空则不变）` : "sk-..."}
+                id="ai-base-url"
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder="https://api.deepseek.com/v1"
                 autoComplete="off"
                 spellCheck={false}
-                className="pr-10"
+                className="amt"
               />
-              <button
-                type="button"
-                onClick={() => setShowKey((v) => !v)}
-                aria-label={showKey ? "隐藏 Key" : "显示 Key"}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              >
-                {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
-            <FieldDescription>
-              {usingSavedKey
-                ? "留空表示继续沿用已保存的 Key；填新的会覆盖它。"
-                : "只会写入本地配置文件，接口返回的永远是掩码后的值。"}
-            </FieldDescription>
-          </Field>
+              <FieldDescription>
+                以 <code>/v1</code> 结尾，不要带 /chat/completions。可从下面预设选一个。
+              </FieldDescription>
+              <PresetChips
+                options={AI_PRESETS.map((p) => p.baseUrl)}
+                onPick={setBaseUrl}
+              />
+            </Field>
+          </FieldGroup>
+        ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+        {/* —— Step 2：模型与密钥 —— */}
+        {step === 1 ? (
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="ai-model">模型名称</FieldLabel>
+              <Input
+                id="ai-model"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="deepseek-chat"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <PresetChips
+                options={Array.from(new Set(AI_PRESETS.flatMap((p) => p.models)))}
+                onPick={setModel}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="ai-key">API Key</FieldLabel>
+              <div className="relative">
+                <Input
+                  id="ai-key"
+                  type={showKey ? "text" : "password"}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={keyHint ? `已保存：${keyHint}（留空则不变）` : "sk-..."}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="amt pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  aria-label={showKey ? "隐藏 Key" : "显示 Key"}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+              <FieldDescription>
+                {usingSavedKey
+                  ? "留空表示继续沿用已保存的 Key；填新的会覆盖它。"
+                  : "只写入本地配置文件，接口永远返回掩码后的值。"}
+              </FieldDescription>
+            </Field>
+
             <Field>
               <FieldLabel htmlFor="ai-timeout">单次请求超时（秒）</FieldLabel>
               <Input
@@ -222,89 +298,108 @@ export function AiConfigDialog({
                 max={600}
                 value={timeoutSec}
                 onChange={(e) => setTimeoutSec(e.target.value)}
-                className="tabular-nums"
+                className="amt w-28"
               />
-              <FieldDescription>
-                分析会分批并发调用，每批受这个超时限制；模型慢就调大（默认 120）
-              </FieldDescription>
+              <FieldDescription>分批并发调用，每批受此超时限制；模型慢就调大（默认 120）。</FieldDescription>
             </Field>
-          </div>
-        </FieldGroup>
+          </FieldGroup>
+        ) : null}
 
-        <Separator />
+        {/* —— Step 3：测试并保存 —— */}
+        {step === 2 ? (
+          <div className="flex flex-col gap-3">
+            <div className="border-[var(--border-subtle)] bg-[var(--bg-elevated)] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border p-3 text-[11px]">
+              <span className="text-[var(--text-muted)]">端点</span>
+              <span className="amt truncate text-[var(--text-primary)]">{baseUrl.trim() || "—"}</span>
+              <span className="text-[var(--text-muted)]">模型</span>
+              <span className="amt text-[var(--text-primary)]">{model.trim() || "—"}</span>
+              <span className="text-[var(--text-muted)]">密钥</span>
+              <span className="text-[var(--text-secondary)]">
+                {usingSavedKey ? `沿用已保存 ${keyHint}` : "使用新填的 Key"}
+              </span>
+              <span className="text-[var(--text-muted)]">超时</span>
+              <span className="amt text-[var(--text-primary)]">{timeoutSec || "120"} 秒</span>
+            </div>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-sm font-medium">连通测试</div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleTest}
-              disabled={testing || (!apiKey.trim() && !keyHint)}
-            >
-              {testing ? (
-                <Loader2 data-icon="inline-start" className="animate-spin" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold text-[var(--text-primary)]">连通测试</div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleTest}
+                disabled={testing || (!apiKey.trim() && !keyHint)}
+              >
+                {testing ? (
+                  <Loader2 data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <Send data-icon="inline-start" />
+                )}
+                {testing ? "测试中…" : "发送 hello 测试"}
+              </Button>
+            </div>
+
+            {result ? (
+              result.ok ? (
+                <Alert>
+                  <CheckCircle2 className="text-[var(--finance-inflow)]" />
+                  <AlertDescription>
+                    <div className="flex flex-col gap-1 text-[11px]">
+                      <span className="font-semibold text-[var(--finance-inflow)]">连通成功</span>
+                      <span className="text-[var(--text-muted)]">
+                        {result.endpoint} · {result.model} · {result.latencyMs} ms
+                      </span>
+                      {result.reply ? (
+                        <span className="border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-sm border px-2 py-1">
+                          模型回复：{result.reply}
+                        </span>
+                      ) : null}
+                    </div>
+                  </AlertDescription>
+                </Alert>
               ) : (
-                <Send data-icon="inline-start" />
-              )}
-              {testing ? "测试中…" : "发送 hello 测试"}
-            </Button>
-          </div>
-
-          {result ? (
-            result.ok ? (
-              <Alert>
-                <CheckCircle2 className="text-chart-2" />
-                <AlertDescription>
-                  <div className="flex flex-col gap-1">
-                    <span className="font-medium text-chart-2">连通成功</span>
-                    <span className="text-xs text-muted-foreground">
-                      {result.endpoint} · {result.model} · {result.latencyMs} ms
-                    </span>
-                    <span className="rounded bg-muted px-2 py-1 text-xs">
-                      模型回复：{result.reply}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {result.containsHello
-                        ? "回复中包含 hello，接口与模型均正常。"
-                        : "接口正常，但回复里没出现 hello（部分模型会寒暄），不影响使用。"}
-                    </span>
-                  </div>
-                </AlertDescription>
-              </Alert>
+                <Alert variant="destructive">
+                  <XCircle />
+                  <AlertDescription>
+                    <div className="flex flex-col gap-1 text-[11px]">
+                      <span className="font-semibold">连通失败</span>
+                      <span>{result.error}</span>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )
             ) : (
-              <Alert variant="destructive">
-                <XCircle />
-                <AlertDescription>
-                  <div className="flex flex-col gap-1">
-                    <span className="font-medium">连通失败</span>
-                    <span className="text-xs">{result.error}</span>
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              测试会向当前 BASE URL 发送一条内容为 <code>hello</code> 的用户消息
-              （temperature=0、max_tokens=64），拿到非空回复即视为连通。
-            </p>
-          )}
-        </div>
+              <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
+                测试会向当前端点发送一条 <code>hello</code>（temperature=0、max_tokens=64），拿到非空回复即视为连通。可跳过测试直接保存。
+              </p>
+            )}
+
+            {config?.source === "env" ? (
+              <span className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <ShieldCheck className="size-3.5" />
+                当前生效的是 server/.env 里的配置，界面保存后会覆盖它
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         <DialogFooter>
-          {config?.source === "env" ? (
-            <span className="mr-auto flex items-center gap-1 text-xs text-muted-foreground">
-              <ShieldCheck className="size-3.5" />
-              当前生效的是 server/.env 里的配置，界面保存后会覆盖它
-            </span>
-          ) : null}
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
-            保存配置
-          </Button>
+          {step > 0 ? (
+            <Button variant="outline" onClick={() => setStep((n) => n - 1)}>
+              <ArrowLeft data-icon="inline-start" /> 上一步
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+          )}
+          {step < 2 ? (
+            <Button onClick={() => setStep((n) => n + 1)} disabled={!canNext}>
+              下一步 <ArrowRight data-icon="inline-end" />
+            </Button>
+          ) : (
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
+              保存配置
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -325,8 +420,9 @@ export function AiConfigButton({
       size={compact ? "icon" : "sm"}
       onClick={onClick}
       aria-label="AI 接入配置"
+      title="AI 接入配置"
     >
-      <ShieldCheck data-icon={compact ? undefined : "inline-start"} />
+      <Settings data-icon={compact ? undefined : "inline-start"} />
       {compact ? null : "AI 设置"}
     </Button>
   )

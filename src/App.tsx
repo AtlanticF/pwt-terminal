@@ -62,6 +62,12 @@ import {
 } from "@/data/types"
 import { buildReconcileMonths, needsReconcileAttention } from "@/lib/reconcile"
 import { buildOnboardingSteps } from "@/lib/onboarding"
+import {
+  computeConcentration,
+  computeRiskWarnings,
+  riskTotalAssets,
+} from "@/lib/risk"
+import { RiskAlertIndicator } from "@/components/risk-alert-indicator"
 import { useWelcome } from "@/hooks/use-welcome"
 import { currentMonth, todayDate } from "@/lib/datetime"
 import { latestAccountSnapshots } from "@/lib/snapshots"
@@ -573,6 +579,17 @@ export default function App() {
 
   const navItem = getNavItem(view)
 
+  // 风险警示：与风险分析页共用同一套计算，挂在页头 icon 上
+  const riskWarnings = useMemo(() => {
+    if (view !== "risk") return []
+    const total = riskTotalAssets(accounts, receivablesBook)
+    return computeRiskWarnings(
+      accounts,
+      receivablesBook,
+      computeConcentration(accounts, receivablesBook, total)
+    )
+  }, [view, accounts, receivablesBook])
+
   // 新手进度：完全由真实数据派生，用户做完一步自动亮一步
   const onboardingSteps = useMemo(
     () =>
@@ -862,6 +879,11 @@ export default function App() {
               title={navItem.label}
               description={VIEW_META[view].description}
               eyebrow={VIEW_META[view].eyebrow}
+              actions={
+                view === "risk" ? (
+                  <RiskAlertIndicator warnings={riskWarnings} />
+                ) : undefined
+              }
             />
           ) : null}
           {renderView()}

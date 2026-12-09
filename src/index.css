@@ -88,6 +88,7 @@
 
   --dot-color: rgba(15, 23, 42, 0.055);
   --glass-highlight: rgba(255, 255, 255, 0.9);
+  --overlay-scrim: rgba(15, 23, 42, 0.38);
   --scroll-thumb: rgba(15, 23, 42, 0.18);
   --scroll-thumb-hover: rgba(15, 23, 42, 0.32);
   --selection-bg: rgba(15, 23, 42, 0.12);
@@ -112,6 +113,7 @@
 
   --dot-color: rgba(255, 255, 255, 0.055);
   --glass-highlight: rgba(255, 255, 255, 0.06);
+  --overlay-scrim: rgba(0, 0, 0, 0.68);
   --scroll-thumb: rgba(255, 255, 255, 0.12);
   --scroll-thumb-hover: rgba(255, 255, 255, 0.22);
   --selection-bg: rgba(226, 232, 240, 0.22);
