@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+
+### Features
+
+* **ui:** replace welcome land page with three-step overlay tour ([a873295](https://github.com/AtlanticF/pwt-terminal/commit/a8732953871fb01f3eb626d9fb42c02605d4b121))
+* **ui:** 三步浮层新手引导 ([58a1c40](https://github.com/AtlanticF/pwt-terminal/commit/58a1c40e4314a5a060f4036ec5bb2d53f762b289))
+
 ## [1.1.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 
