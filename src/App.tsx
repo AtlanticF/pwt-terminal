@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { LocalConnectionGuard } from "@/components/local-connection-guard"
 import { LocalServerStatusBadge } from "@/components/local-server-settings"
 import { useLocalServerContext } from "@/hooks/useLocalServer"
+import { AgentOnboardPill } from "@/components/agent-onboard-pill"
 import { OnboardingTour } from "@/components/onboarding-tour"
 import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
@@ -937,6 +938,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
       />
 
       <OnboardingTour active={tourActive} onComplete={finishWelcome} />
+      <AgentOnboardPill />
     </SidebarProvider>
   )
 }
