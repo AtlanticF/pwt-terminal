@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.2.0...v1.3.0) (2026-12-09)
+
+
+### Features
+
+* **i18n:** default locale from browser and translate boot loading ([d70db68](https://github.com/AtlanticF/pwt-terminal/commit/d70db68f654e8aae4b993d366715623e866ed410))
+
 ## [1.2.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.1.0...v1.2.0) (2026-12-09)
 
 
