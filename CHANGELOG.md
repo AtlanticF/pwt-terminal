@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.5.0...v1.6.0) (2026-12-09)
+
+
+### Features
+
+* **agent:** Agent 接入条 UX 与复制修复 ([74b0a14](https://github.com/AtlanticF/pwt-terminal/commit/74b0a14e7268076ba8937bb5f9e728c3d71daa12))
+* **agent:** polish onboard bar pulse, scroll fade, and dismiss flow ([63e8bef](https://github.com/AtlanticF/pwt-terminal/commit/63e8befaa6d01e6f1105b646ea16fda7dc8cf52a))
+
+
+### Bug Fixes
+
+* **agent:** hide bottom chip while copy panel is open ([f98f2be](https://github.com/AtlanticF/pwt-terminal/commit/f98f2be632ad954da7ae25d6939119c83cd36b98))
+* **agent:** reliable copy, center modal from header, drop panel close X ([8ae7e86](https://github.com/AtlanticF/pwt-terminal/commit/8ae7e86c10b084bedd2032b1d499cf517bd9bddd))
+
 ## [1.5.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.4.0...v1.5.0) (2026-12-09)
 
 
