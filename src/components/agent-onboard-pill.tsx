@@ -179,7 +179,7 @@ export function AgentOnboardBar() {
         </>
       ) : null}
 
-      {!dismissed ? (
+      {!dismissed && !open ? (
         <div
           className={cn(
             "pointer-events-none fixed inset-x-0 bottom-5 z-[250] flex justify-center px-4 transition-opacity duration-300",
