@@ -37,7 +37,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -46,6 +45,7 @@ import {
 } from "@/components/ui/sidebar"
 import { NAV_GROUPS, type ViewKey } from "@/config/navigation"
 import type { OnboardingStep } from "@/lib/onboarding"
+import { cn } from "@/lib/utils"
 
 export interface AppSidebarProps {
   view: ViewKey
@@ -135,7 +135,33 @@ export function AppSidebar({
                             onClick={() => handleSelect(item.value)}
                           >
                             <item.icon aria-hidden />
-                            <span>{item.label}</span>
+                            <span className="truncate">{item.label}</span>
+                            {item.quickAdd && onQuickAdd ? (
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`新增${item.label}`}
+                                title={`新增${item.label}`}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onQuickAdd(item.value)
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    onQuickAdd(item.value)
+                                  }
+                                }}
+                                className={cn(
+                                  "focus-ring -mr-1 ml-0.5 inline-flex size-5 shrink-0 items-center justify-center text-[var(--text-muted)] transition-opacity",
+                                  "hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
+                                  "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 md:opacity-0 group-data-[collapsible=icon]:hidden"
+                                )}
+                              >
+                                <Plus className="size-3.5" aria-hidden />
+                              </span>
+                            ) : null}
                           </SidebarMenuButton>
                           {badge ? (
                             <SidebarMenuBadge
@@ -149,15 +175,6 @@ export function AppSidebar({
                             >
                               {badge}
                             </SidebarMenuBadge>
-                          ) : null}
-                          {item.quickAdd && onQuickAdd ? (
-                            <SidebarMenuAction
-                              showOnHover
-                              aria-label={`新增${item.label}`}
-                              onClick={() => onQuickAdd(item.value)}
-                            >
-                              <Plus aria-hidden />
-                            </SidebarMenuAction>
                           ) : null}
                         </SidebarMenuItem>
                       )
