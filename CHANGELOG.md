@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0 (2026-12-09)
+
+
+### Features
+
+* **arch:** 云端静态 UI 与本地数据引擎分离，支持 PNA 直连与离线单包 ([d7fb6e3](https://github.com/AtlanticF/pwt-terminal/commit/d7fb6e334e25b76b8147ddbc275a30d528901d7f))
+* **cashflow:** 实现账单拆分功能并同步 API 文档 ([97b5326](https://github.com/AtlanticF/pwt-terminal/commit/97b5326e10e037ed668a24882fae6e88770f7f5e))
+* **family:** 家庭债务档案通用化并将风险提示改为标题 icon ([9b7552c](https://github.com/AtlanticF/pwt-terminal/commit/9b7552c8e1032f1990bcede4084d6eaadaa73f7e))
+* **ui:** 重设计浅色弹窗配色、风险警示 icon 化、AI 配置分步向导 ([7d26c3a](https://github.com/AtlanticF/pwt-terminal/commit/7d26c3a1edef2a920b1ab4d391b01d85a756c2df))
+* 中英双语与本地连接体验优化（loading 启动动画、数据目录提示） ([30a8ee3](https://github.com/AtlanticF/pwt-terminal/commit/30a8ee390a2d7f1c61fd65a7bc4c18a0ed3d4c52))
+
+
+### Bug Fixes
+
+* **onboarding:** 修正上手进度与欢迎页的文字/背景色 Token 映射 ([0abc69b](https://github.com/AtlanticF/pwt-terminal/commit/0abc69b20479aca3b746d4ee6293d90de53b994b))
+* **ui:** 资产账户 hover 的 + 按钮改为紧贴文字右侧 ([567a56a](https://github.com/AtlanticF/pwt-terminal/commit/567a56adccbc6b5faa957127dc3d9ea1e5c4d61c))
+* **ui:** 风险警示 icon 紧贴标题文字右侧 ([79395e0](https://github.com/AtlanticF/pwt-terminal/commit/79395e00a0fb57d3712633a87d36a1dbd9dab4f1))
