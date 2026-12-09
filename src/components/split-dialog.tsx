@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useState } from "react"
 import { Plus, Split, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -100,7 +101,7 @@ export function SplitDialog({
       ...prev,
       {
         key: seq,
-        category: catsNow[0] ?? "其他支出",
+        category: catsNow[0] ?? i18n.t("其他支出"),
         amount: "0.00",
         note: "",
       },
@@ -122,11 +123,11 @@ export function SplitDialog({
       )
       onSplit(result)
       onOpenChange(false)
-      toast.success("拆分完成", {
-        description: `原 ¥${record.amount.toFixed(2)} → ${result.parts.length} 笔`,
+      toast.success(i18n.t("拆分完成"), {
+        description: i18n.tpl("原 ¥{0} → {1} 笔", record.amount.toFixed(2), result.parts.length),
       })
     } catch (err) {
-      toast.error("拆分失败", {
+      toast.error(i18n.t("拆分失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
     } finally {
@@ -139,11 +140,9 @@ export function SplitDialog({
       <DialogContent className="sm:max-w-[680px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Split className="size-4" aria-hidden /> 拆分账单
-          </DialogTitle>
+            <Split className="size-4" aria-hidden /> {i18n.t("拆分账单")}</DialogTitle>
           <DialogDescription>
-            把一笔账按用途拆成多笔，拆完每笔都能单独归类和分析。合计必须等于原金额。
-          </DialogDescription>
+            {i18n.t("把一笔账按用途拆成多笔，拆完每笔都能单独归类和分析。合计必须等于原金额。")}</DialogDescription>
         </DialogHeader>
 
         {record && (
@@ -152,15 +151,15 @@ export function SplitDialog({
               {record.date} · <span className="text-[var(--text-primary)] font-medium">{record.note || record.category}</span>
               <span className="text-[var(--text-muted)]"> · {record.category}</span>
             </span>
-            <span className="amt text-[var(--text-primary)] font-semibold">原 ¥{record.amount.toFixed(2)}</span>
+            <span className="amt text-[var(--text-primary)] font-semibold">{i18n.t("原 ¥")}{record.amount.toFixed(2)}</span>
           </div>
         )}
 
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-[1fr_110px_1fr_32px] gap-2 px-1">
-            <span className="eyebrow !text-[8px]">分类</span>
-            <span className="eyebrow !text-[8px]">金额（元）</span>
-            <span className="eyebrow !text-[8px]">备注</span>
+            <span className="eyebrow !text-[8px]">{i18n.t("分类")}</span>
+            <span className="eyebrow !text-[8px]">{i18n.t("金额（元）")}</span>
+            <span className="eyebrow !text-[8px]">{i18n.t("备注")}</span>
             <span />
           </div>
           {parts.map((p) => (
@@ -185,12 +184,12 @@ export function SplitDialog({
                 value={p.amount}
                 onChange={(e) => updatePart(p.key, { amount: e.target.value })}
                 className="amt h-9 text-[12px]"
-                aria-label="拆分金额"
+                aria-label={i18n.t("拆分金额")}
               />
               <Input
                 value={p.note}
                 onChange={(e) => updatePart(p.key, { note: e.target.value })}
-                placeholder="用途说明"
+                placeholder={i18n.t("用途说明")}
                 className="h-9 text-[11px]"
               />
               <Button
@@ -200,7 +199,7 @@ export function SplitDialog({
                 className="size-8"
                 disabled={parts.length <= 2}
                 onClick={() => setParts((prev) => prev.filter((x) => x.key !== p.key))}
-                aria-label="删除该笔"
+                aria-label={i18n.t("删除该笔")}
               >
                 <Trash2 className="size-3.5" aria-hidden />
               </Button>
@@ -212,28 +211,27 @@ export function SplitDialog({
             onClick={addPart}
             className="focus-ring flex w-full items-center justify-center gap-1.5 border border-dashed border-[var(--border-active)] py-2 text-[11px] text-[var(--text-secondary)] hover:border-[var(--finance-inflow)] hover:text-[var(--finance-inflow)]"
           >
-            <Plus className="size-3.5" aria-hidden /> 加一笔
-          </button>
+            <Plus className="size-3.5" aria-hidden /> {i18n.t("加一笔")}</button>
         </div>
 
         <div className="rule-top flex items-center justify-between pt-3 text-[11px]">
           <span className="text-[var(--text-secondary)]">
-            已拆 <span className="amt text-[var(--text-primary)]">{parts.length}</span> 笔 · 合计{" "}
+            {i18n.t("已拆")} <span className="amt text-[var(--text-primary)]">{parts.length}</span> {i18n.t("笔 · 合计")}{" "}
             <span className="amt text-[var(--text-primary)]">¥{(sumCents / 100).toFixed(2)}</span>
           </span>
           <span className={`amt font-semibold ${diffCents === 0 ? "text-[var(--finance-inflow)]" : "text-[var(--finance-outflow)]"}`}>
             {diffCents === 0
-              ? "✓ 已对齐"
+              ? i18n.t("✓ 已对齐")
               : diffCents > 0
-                ? `还差 ¥${(diffCents / 100).toFixed(2)}`
-                : `超出 ¥${(-diffCents / 100).toFixed(2)}`}
+                ? i18n.tpl("还差 ¥{0}", (diffCents / 100).toFixed(2))
+                : i18n.tpl("超出 ¥{0}", (-diffCents / 100).toFixed(2))}
           </span>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{i18n.t("取消")}</Button>
           <Button onClick={handleSubmit} disabled={!balanced || submitting}>
-            {submitting ? "拆分中…" : `确认拆成 ${parts.length} 笔`}
+            {submitting ? i18n.t("拆分中…") : i18n.tpl("确认拆成 {0} 笔", parts.length)}
           </Button>
         </DialogFooter>
       </DialogContent>

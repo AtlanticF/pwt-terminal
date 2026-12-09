@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 import {
   ArrowDown,
@@ -14,6 +15,7 @@ import {
 import { toast } from "sonner"
 
 import { useConfirm } from "@/components/confirm-dialog"
+import { useLocalServerContext } from "@/hooks/useLocalServer"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -34,10 +36,6 @@ const MAX_LENGTH = 16
 
 type Side = CashFlowType
 
-const SIDE_META: Record<Side, { title: string; fallback: string }> = {
-  inflow: { title: "流入分类", fallback: "其他收入" },
-  outflow: { title: "流出分类", fallback: "其他支出" },
-}
 
 export function CategoryManagerDialog({
   open,
@@ -52,6 +50,11 @@ export function CategoryManagerDialog({
   records: CashFlowRecord[]
   onSaved: (next: CashFlowCategories) => void
 }) {
+  const { dataDir } = useLocalServerContext()
+const SIDE_META: Record<Side, { title: string; fallback: string }> = {
+  inflow: { title: i18n.t("流入分类"), fallback: i18n.t("其他收入") },
+  outflow: { title: i18n.t("流出分类"), fallback: i18n.t("其他支出") },
+}
   const { confirm, confirmDialog } = useConfirm()
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<{ side: Side; index: number } | null>(null)
@@ -90,11 +93,11 @@ export function CategoryManagerDialog({
       const saved = await saveCashFlowCategories({ ...next, rename })
       onSaved(saved)
       if (rename && saved.renamed && saved.renamed > 0) {
-        toast.success(`已把 ${saved.renamed} 笔流水的分类改为「${rename.to}」`)
+        toast.success(i18n.tpl("已把 {0} 笔流水的分类改为「{1}」", saved.renamed, rename.to))
       }
       return saved
     } catch (err) {
-      toast.error("保存分类失败", {
+      toast.error(i18n.t("保存分类失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
       return null
@@ -117,12 +120,12 @@ export function CategoryManagerDialog({
     const name = draft[side].trim()
     if (!name) return
     if (name.length > MAX_LENGTH) {
-      toast.error(`分类名最多 ${MAX_LENGTH} 个字`)
+      toast.error(i18n.tpl("分类名最多 {0} 个字", MAX_LENGTH))
       return
     }
     const current = list(side)
     if (current.includes(name)) {
-      toast.error(`「${name}」已经存在`)
+      toast.error(i18n.tpl("「{0}」已经存在", name))
       return
     }
     void persist(withList(side, [...current, name])).then((saved) => {
@@ -144,12 +147,12 @@ export function CategoryManagerDialog({
     setEditName("")
     if (!name || name === oldName) return
     if (name.length > MAX_LENGTH) {
-      toast.error(`分类名最多 ${MAX_LENGTH} 个字`)
+      toast.error(i18n.tpl("分类名最多 {0} 个字", MAX_LENGTH))
       return
     }
     const current = list(side)
     if (current.includes(name)) {
-      toast.error(`「${name}」已经存在`)
+      toast.error(i18n.tpl("「{0}」已经存在", name))
       return
     }
     const next = current.map((c, i) => (i === index ? name : c))
@@ -171,7 +174,7 @@ export function CategoryManagerDialog({
     const name = current[index]
     if (!name) return
     if (current.length <= 1) {
-      toast.error("至少要保留一个分类")
+      toast.error(i18n.t("至少要保留一个分类"))
       return
     }
     const used = usage.get(`${side}:${name}`) ?? 0
@@ -181,12 +184,12 @@ export function CategoryManagerDialog({
     const target = rest.includes(fallback) ? fallback : rest[0]
 
     confirm({
-      title: `删除${SIDE_META[side].title.slice(0, 2)}「${name}」？`,
+      title: i18n.tpl("删除{0}「{1}」？", SIDE_META[side].title.slice(0, 2), name),
       description:
         used > 0
-          ? `有 ${used} 笔流水在用这个分类，删除后这些记录会改为「${target}」。`
-          : "该分类还没有被任何流水使用，可以安全删除。",
-      confirmText: "删除",
+          ? i18n.tpl("有 {0} 笔流水在用这个分类，删除后这些记录会改为「{1}」。", used, target)
+          : i18n.t("该分类还没有被任何流水使用，可以安全删除。"),
+      confirmText: i18n.t("删除"),
       variant: "destructive",
       onConfirm: () => {
         void persist(withList(side, rest), { type: side, from: name, to: target })
@@ -196,19 +199,19 @@ export function CategoryManagerDialog({
 
   async function handleReset() {
     confirm({
-      title: "恢复内置默认分类？",
+      title: i18n.t("恢复内置默认分类？"),
       description:
-        "自定义的分类会被清掉，回到系统内置的一套。已录入流水的分类名不受影响（仍保留原值）。",
-      confirmText: "恢复默认",
+        i18n.t("自定义的分类会被清掉，回到系统内置的一套。已录入流水的分类名不受影响（仍保留原值）。"),
+      confirmText: i18n.t("恢复默认"),
       variant: "destructive",
       onConfirm: async () => {
         setSaving(true)
         try {
           const next = await resetCashFlowCategories()
           onSaved(next)
-          toast.success("已恢复内置默认分类")
+          toast.success(i18n.t("已恢复内置默认分类"))
         } catch (err) {
-          toast.error("恢复失败", {
+          toast.error(i18n.t("恢复失败"), {
             description: err instanceof Error ? err.message : String(err),
           })
         } finally {
@@ -225,7 +228,7 @@ export function CategoryManagerDialog({
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium">{title}</span>
-          <span className="text-xs text-muted-foreground">{items.length} 个</span>
+          <span className="text-xs text-muted-foreground">{items.length} {i18n.t("个")}</span>
         </div>
 
         <div className="flex flex-col divide-y rounded-lg border">
@@ -253,7 +256,7 @@ export function CategoryManagerDialog({
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label="保存分类名"
+                    aria-label={i18n.t("保存分类名")}
                     disabled={saving}
                     onClick={handleCommitEdit}
                   >
@@ -263,7 +266,7 @@ export function CategoryManagerDialog({
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label="取消重命名"
+                    aria-label={i18n.t("取消重命名")}
                     onClick={() => {
                       setEditing(null)
                       setEditName("")
@@ -285,14 +288,14 @@ export function CategoryManagerDialog({
                       : "text-muted-foreground/60"
                   )}
                 >
-                  {used > 0 ? `${used} 笔` : "未使用"}
+                  {used > 0 ? i18n.tpl("{0} 笔", used) : i18n.t("未使用")}
                 </span>
                 <div className="flex shrink-0 items-center">
                   <Button
                     size="icon"
                     variant="ghost"
                     className="size-7"
-                    aria-label="上移"
+                    aria-label={i18n.t("上移")}
                     disabled={saving || index === 0}
                     onClick={() => handleMove(side, index, -1)}
                   >
@@ -302,7 +305,7 @@ export function CategoryManagerDialog({
                     size="icon"
                     variant="ghost"
                     className="size-7"
-                    aria-label="下移"
+                    aria-label={i18n.t("下移")}
                     disabled={saving || index === items.length - 1}
                     onClick={() => handleMove(side, index, 1)}
                   >
@@ -312,7 +315,7 @@ export function CategoryManagerDialog({
                     size="icon"
                     variant="ghost"
                     className="size-7"
-                    aria-label={`重命名「${name}」`}
+                    aria-label={i18n.tpl("重命名「{0}」", name)}
                     disabled={saving}
                     onClick={() => handleStartEdit(side, index)}
                   >
@@ -322,7 +325,7 @@ export function CategoryManagerDialog({
                     size="icon"
                     variant="ghost"
                     className="size-7 text-destructive"
-                    aria-label={`删除「${name}」`}
+                    aria-label={i18n.tpl("删除「{0}」", name)}
                     disabled={saving}
                     onClick={() => handleDelete(side, index)}
                   >
@@ -338,7 +341,7 @@ export function CategoryManagerDialog({
           <Input
             value={draft[side]}
             maxLength={MAX_LENGTH}
-            placeholder={`新增${title.slice(0, 2)}，如：宠物`}
+            placeholder={i18n.tpl("新增{0}，如：宠物", title.slice(0, 2))}
             className="h-8"
             onChange={(e) => setDraft((prev) => ({ ...prev, [side]: e.target.value }))}
             onKeyDown={(e) => {
@@ -356,8 +359,7 @@ export function CategoryManagerDialog({
             onClick={() => handleAdd(side)}
           >
             <Plus className="size-3.5" />
-            添加
-          </Button>
+            {i18n.t("添加")}</Button>
         </div>
       </div>
     )
@@ -368,10 +370,9 @@ export function CategoryManagerDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[640px]">
           <DialogHeader>
-            <DialogTitle>分类管理</DialogTitle>
+            <DialogTitle>{i18n.t("分类管理")}</DialogTitle>
             <DialogDescription>
-              自定义现金流入 / 流出的分类。重命名或删除时会同步改写已录入的流水，
-              分类保存在本地 <code className="rounded bg-muted px-1">server/data/db.json</code>。
+              {i18n.t("自定义现金流入 / 流出的分类。重命名或删除时会同步改写已录入的流水，\n              分类保存在本地")}<code className="rounded bg-muted px-1">{dataDir ? `${dataDir}/db.json` : "~/.pwt-terminal/db.json"}</code>。
             </DialogDescription>
           </DialogHeader>
 
@@ -385,9 +386,9 @@ export function CategoryManagerDialog({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {categories.customized ? (
-                <>当前是自定义分类</>
+                <>{i18n.t("当前是自定义分类")}</>
               ) : (
-                <>当前是内置默认分类</>
+                <>{i18n.t("当前是内置默认分类")}</>
               )}
               {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
             </div>
@@ -398,14 +399,12 @@ export function CategoryManagerDialog({
               onClick={handleReset}
             >
               <RotateCcw data-icon="inline-start" />
-              恢复默认
-            </Button>
+              {i18n.t("恢复默认")}</Button>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              完成
-            </Button>
+              {i18n.t("完成")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -419,7 +418,6 @@ export function CategoryManagerButton({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="outline" size="sm" onClick={onClick}>
       <Tags data-icon="inline-start" />
-      分类管理
-    </Button>
+      {i18n.t("分类管理")}</Button>
   )
 }

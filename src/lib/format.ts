@@ -1,4 +1,5 @@
 // 金额格式化工具
+import { i18n } from "@/i18n"
 
 // 金额统一保留 2 位小数（精确到分），整数补 .00
 export function formatCNY(value: number): string {
@@ -10,13 +11,21 @@ export function formatCNY(value: number): string {
 
 // 万元格式化（用于图表坐标轴 / 大额展示）
 export function formatWan(value: number): string {
-  return (value / 10000).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + "万"
+  const n = value / 10000
+  if (i18n.locale === "en") {
+    return n.toLocaleString("en-US", { maximumFractionDigits: 1 }) + "k"
+  }
+  return n.toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + "万"
 }
 
-// YYYY-MM → YYYY年M月（用于月度标签）
+// YYYY-MM → 中文 YYYY年M月 / 英文 MMM YYYY（用于月度标签）
 export function monthLabel(month?: string): string {
-  if (!month) return "本月"
+  if (!month) return i18n.t("本月")
   const [y, m] = month.split("-")
+  if (i18n.locale === "en") {
+    const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return `${names[Number(m) - 1] ?? m} ${y}`
+  }
   return `${y}年${Number(m)}月`
 }
 

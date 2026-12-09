@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 // 前端 → 本地数据引擎的 API 封装（容器内路径，由 buildApiUrl 拼接完整地址）
 import { buildApiUrl } from "@/lib/api-config"
 import type {
@@ -38,7 +39,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
   })
   if (!res.ok) {
-    throw new Error(`请求失败（${res.status}）`)
+    throw new Error(i18n.tpl("请求失败（{0}）", res.status))
   }
   return res.json() as Promise<T>
 }
@@ -366,11 +367,11 @@ export function streamMonthAnalysis(
         const data = JSON.parse((event as MessageEvent<string>).data) as MonthAnalysis
         done(() => resolve(data))
       } catch {
-        done(() => reject(new AnalysisFailedError("分析结果解析失败")))
+        done(() => reject(new AnalysisFailedError(i18n.t("分析结果解析失败"))))
       }
     })
     source.addEventListener("fail", (event) => {
-      let message = "分析失败"
+      let message = i18n.t("分析失败")
       try {
         message = JSON.parse((event as MessageEvent<string>).data)?.error ?? message
       } catch {
@@ -379,7 +380,7 @@ export function streamMonthAnalysis(
       done(() => reject(new AnalysisFailedError(message)))
     })
     source.onerror = () => {
-      done(() => reject(new Error("进度流中断")))
+      done(() => reject(new Error(i18n.t("进度流中断"))))
     }
   })
 }
@@ -398,7 +399,7 @@ export async function runMonthAnalysisWithProgress(
       phase: "classify",
       done: 0,
       total: 1,
-      message: "进度流不可用，改为一次性分析",
+      message: i18n.t("进度流不可用，改为一次性分析"),
       ratio: 0.1,
     })
     return runMonthAnalysis(month, force)

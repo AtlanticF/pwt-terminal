@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import * as React from "react"
 
 import {
@@ -57,12 +58,12 @@ export function useConfirm() {
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{options?.cancelText ?? "取消"}</AlertDialogCancel>
+          <AlertDialogCancel>{options?.cancelText ?? i18n.t("取消")}</AlertDialogCancel>
           <AlertDialogAction
             variant={options?.variant ?? "default"}
             onClick={handleConfirm}
           >
-            {options?.confirmText ?? "确定"}
+            {options?.confirmText ?? i18n.t("确定")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Fragment, useMemo, useState } from "react"
 import { Check, ChevronDown, ChevronRight, CircleHelp, Scale, TrendingDown, TrendingUp } from "lucide-react"
 import { toast } from "sonner"
@@ -61,27 +62,35 @@ import {
 } from "@/lib/reconcile"
 import { cn } from "@/lib/utils"
 
-const KIND_LABEL: Record<GapKind, string> = {
-  matched: "对齐",
-  short: "少了",
-  over: "多了",
+function getReasonLabel(): Record<Exclude<ReconcileReason, "">, string> {
+  return {
+  valuation: i18n.t("估值变动"),
+  liability: i18n.t("负债变动"),
+}
 }
 
-const REASON_LABEL: Record<Exclude<ReconcileReason, "">, string> = {
-  valuation: "估值变动",
-  liability: "负债变动",
+
+function getKindLabel(): Record<GapKind, string> {
+  return {
+  matched: i18n.t("对齐"),
+  short: i18n.t("少了"),
+  over: i18n.t("多了"),
 }
+}
+
+
+
 
 function isSettled(row: ReconcileMonth) {
   return row.status === "matched" || row.status === "pending" || row.adjustment !== 0
 }
 
 function resultLabel(row: ReconcileMonth) {
-  if (row.status === "matched" && row.kind === "matched") return "已对平"
-  if (row.status === "pending") return "待查"
-  if (row.kind !== "matched") return "待确认"
-  if (row.reason) return REASON_LABEL[row.reason]
-  return KIND_LABEL[row.kind]
+  if (row.status === "matched" && row.kind === "matched") return i18n.t("已对平")
+  if (row.status === "pending") return i18n.t("待查")
+  if (row.kind !== "matched") return i18n.t("待确认")
+  if (row.reason) return getReasonLabel()[row.reason]
+  return getKindLabel()[row.kind]
 }
 
 function Line({
@@ -142,7 +151,7 @@ function FillDialog({
     if (open) {
       setTarget("cash")
       setAmount(Math.abs(row.gap).toFixed(2))
-      setNote(income ? "对账补记收入" : "对账补记支出")
+      setNote(income ? i18n.t("对账补记收入") : i18n.t("对账补记支出"))
       setSubmitted(false)
     }
   }
@@ -160,7 +169,7 @@ function FillDialog({
         date,
         month: row.month,
         type: income ? "inflow" : "outflow",
-        category: income ? "其他收入" : "其他支出",
+        category: income ? i18n.t("其他收入") : i18n.t("其他支出"),
         amount: parsed,
         note: note.trim(),
         recordedAt: nowRecordedAt(),
@@ -185,22 +194,21 @@ function FillDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>{income ? "补记收入" : "补记支出"}</DialogTitle>
+          <DialogTitle>{income ? i18n.t("补记收入") : i18n.t("补记支出")}</DialogTitle>
           <DialogDescription>
-            待确认 <CNY value={row.gap} signed />。补进现金流或某一个资产账户，只补一边。
-          </DialogDescription>
+            {i18n.t("待确认")} <CNY value={row.gap} signed />{i18n.t("。补进现金流或某一个资产账户，只补一边。")}</DialogDescription>
         </DialogHeader>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="recon-target">记到</FieldLabel>
+            <FieldLabel htmlFor="recon-target">{i18n.t("记到")}</FieldLabel>
             <Select value={target} onValueChange={setTarget}>
               <SelectTrigger id="recon-target" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectLabel>记到哪里</SelectLabel>
-                  <SelectItem value="cash">现金流</SelectItem>
+                  <SelectLabel>{i18n.t("记到哪里")}</SelectLabel>
+                  <SelectItem value="cash">{i18n.t("现金流")}</SelectItem>
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
                       {a.name}
@@ -211,7 +219,7 @@ function FillDialog({
             </Select>
           </Field>
           <Field data-invalid={amountInvalid}>
-            <FieldLabel htmlFor="recon-amount">金额（元）</FieldLabel>
+            <FieldLabel htmlFor="recon-amount">{i18n.t("金额（元）")}</FieldLabel>
             <Input
               id="recon-amount"
               type="number"
@@ -221,10 +229,10 @@ function FillDialog({
               onChange={(e) => setAmount(e.target.value)}
               className="tabular-nums"
             />
-            {amountInvalid ? <FieldError>金额需大于 0</FieldError> : null}
+            {amountInvalid ? <FieldError>{i18n.t("金额需大于 0")}</FieldError> : null}
           </Field>
           <Field>
-            <FieldLabel htmlFor="recon-note">备注</FieldLabel>
+            <FieldLabel htmlFor="recon-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="recon-note"
               value={note}
@@ -234,9 +242,8 @@ function FillDialog({
         </FieldGroup>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -280,7 +287,7 @@ function ReconcileDetail({
   )
 
   function nameOf(id: string) {
-    return accounts.find((a) => a.id === id)?.name ?? "已删除账户"
+    return accounts.find((a) => a.id === id)?.name ?? i18n.t("已删除账户")
   }
 
   function save(patch: Partial<ReconcileRecord> & { status: ReconcileStatus }) {
@@ -300,9 +307,9 @@ function ReconcileDetail({
       status: "open",
       adjustment: amount,
       reason,
-      note: REASON_LABEL[reason],
+      note: getReasonLabel()[reason],
     })
-    toast.success(`已用${REASON_LABEL[reason]}填平`, {
+    toast.success(i18n.tpl("已用{0}填平", getReasonLabel()[reason]), {
       description: <CNY value={amount} signed />,
     })
     onCollapse()
@@ -311,10 +318,10 @@ function ReconcileDetail({
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex max-w-md flex-col gap-1">
-        <Line label="环比净资产" value={row.netAssetDelta} emphasis />
-        <Line label="现金流净额" value={row.cashNet} muted />
-        <Line label="账户收支净额" value={row.accountNet} muted />
-        <Line label="估值变动" value={row.autoValuation} muted />
+        <Line label={i18n.t("环比净资产")} value={row.netAssetDelta} emphasis />
+        <Line label={i18n.t("现金流净额")} value={row.cashNet} muted />
+        <Line label={i18n.t("账户收支净额")} value={row.accountNet} muted />
+        <Line label={i18n.t("估值变动")} value={row.autoValuation} muted />
         {row.valuationApplied
           ? row.valuationItems
               .filter((item) => item.valuation !== 0)
@@ -328,41 +335,36 @@ function ReconcileDetail({
                 />
               ))
           : null}
-        <Line label="对账调整" value={row.adjustment} muted />
+        <Line label={i18n.t("对账调整")} value={row.adjustment} muted />
         <div className="flex items-baseline justify-between gap-4 border-t pt-1 text-sm font-medium tabular-nums">
-          <span>待确认</span>
+          <span>{i18n.t("待确认")}</span>
           <CNY value={row.gap} signed />
         </div>
       </div>
       <p className="text-xs text-pretty text-muted-foreground">
         {monthLabel(row.previousMonth)} → {monthLabel(row.month)}
-        。等式为环比净资产 = 现金流净额 + 账户收支净额 + 估值变动 + 对账调整
-        。现金流 流入 <CNY value={row.cashIn} /> − 流出 <CNY value={row.cashOut} />
-        ，账户收支 收入 <CNY value={row.accountIn} /> − 支出 <CNY value={row.accountOut} />
-        {row.reason ? `，调整为${REASON_LABEL[row.reason]}` : ""}
-        。估值变动按投资账户月末扎账差额，减去已记收支和转账后自动计算；现金账户不计入。
-        转账 <CNY value={row.transferTotal} /> 不计入账户收支。
-      </p>
+        {i18n.t("。等式为环比净资产 = 现金流净额 + 账户收支净额 + 估值变动 + 对账调整\n        。现金流 流入")}<CNY value={row.cashIn} /> {i18n.t("− 流出")} <CNY value={row.cashOut} />
+        {i18n.t("，账户收支 收入")} <CNY value={row.accountIn} /> {i18n.t("− 支出")} <CNY value={row.accountOut} />
+        {row.reason ? i18n.tpl("，调整为{0}", getReasonLabel()[row.reason]) : ""}
+        {i18n.t("。估值变动按投资账户月末扎账差额，减去已记收支和转账后自动计算；现金账户不计入。\n        转账")}<CNY value={row.transferTotal} /> {i18n.t("不计入账户收支。")}</p>
       {row.supersededValuationAdjustment !== 0 ? (
         <p className="text-xs text-pretty text-muted-foreground">
-          原先把 <CNY value={row.supersededValuationAdjustment} signed /> 整笔记成估值变动，已改为按账户自动拆出，这笔填平不再计入等式。
-        </p>
+          {i18n.t("原先把")} <CNY value={row.supersededValuationAdjustment} signed /> {i18n.t("整笔记成估值变动，已改为按账户自动拆出，这笔填平不再计入等式。")}</p>
       ) : null}
       {!row.valuationApplied && row.valuationTotal !== 0 ? (
         <p className="text-xs text-pretty text-muted-foreground">
-          投资账户扎账与已记收支相差 <CNY value={row.valuationTotal} signed />
-          ，但本月等式已经对齐，这笔残差没有计入估值变动。
-        </p>
+          {i18n.t("投资账户扎账与已记收支相差")} <CNY value={row.valuationTotal} signed />
+          {i18n.t("，但本月等式已经对齐，这笔残差没有计入估值变动。")}</p>
       ) : null}
 
       {row.kind === "matched" ? (
         <Alert>
           <Check />
-          <AlertTitle>对齐</AlertTitle>
+          <AlertTitle>{i18n.t("对齐")}</AlertTitle>
           <AlertDescription>
             {row.autoValuation !== 0
-              ? "扎账变动已经被现金流、账户收支和自动估值解释完。"
-              : "扎账变动已经被流水解释完。"}
+              ? i18n.t("扎账变动已经被现金流、账户收支和自动估值解释完。")
+              : i18n.t("扎账变动已经被流水解释完。")}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -370,46 +372,44 @@ function ReconcileDetail({
         <Alert variant="destructive">
           <TrendingDown />
           <AlertTitle>
-            待确认 <CNY value={Math.abs(row.gap)} />
+            {i18n.t("待确认")} <CNY value={Math.abs(row.gap)} />
           </AlertTitle>
           <AlertDescription>
-            去掉自动算出的估值变动后，还少这些钱。漏记了支出，或现金账户有未入账的变动。
-          </AlertDescription>
+            {i18n.t("去掉自动算出的估值变动后，还少这些钱。漏记了支出，或现金账户有未入账的变动。")}</AlertDescription>
         </Alert>
       ) : null}
       {row.kind === "over" ? (
         <Alert>
           <TrendingUp />
           <AlertTitle>
-            待确认 <CNY value={row.gap} />
+            {i18n.t("待确认")} <CNY value={row.gap} />
           </AlertTitle>
           <AlertDescription>
-            去掉自动算出的估值变动后，还多这些钱。漏记了收入，或现金账户有未入账的变动，或还款只记了现金流出、负债也减少了。
-          </AlertDescription>
+            {i18n.t("去掉自动算出的估值变动后，还多这些钱。漏记了收入，或现金账户有未入账的变动，或还款只记了现金流出、负债也减少了。")}</AlertDescription>
         </Alert>
       ) : null}
       {staleConfirm ? (
         <Alert variant="destructive">
           <CircleHelp />
-          <AlertTitle>之前确认过，但数字又对不上了</AlertTitle>
-          <AlertDescription>撤销标记后按现在的差额重新处理。</AlertDescription>
+          <AlertTitle>{i18n.t("之前确认过，但数字又对不上了")}</AlertTitle>
+          <AlertDescription>{i18n.t("撤销标记后按现在的差额重新处理。")}</AlertDescription>
         </Alert>
       ) : null}
 
       {hasValuationRows ? (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">估值变动明细</p>
+          <p className="text-xs font-medium text-muted-foreground">{i18n.t("估值变动明细")}</p>
           <div className="overflow-x-auto rounded-lg border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>账户</TableHead>
-                  <TableHead className="text-right">上月末</TableHead>
-                  <TableHead className="text-right">本月末</TableHead>
-                  <TableHead className="text-right">扎账变动</TableHead>
-                  <TableHead className="text-right">已记收支</TableHead>
-                  <TableHead className="text-right">转账</TableHead>
-                  <TableHead className="text-right">估值变动</TableHead>
+                  <TableHead>{i18n.t("账户")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("上月末")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("本月末")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("扎账变动")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("已记收支")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("转账")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("估值变动")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -445,44 +445,39 @@ function ReconcileDetail({
       <div className="flex flex-wrap gap-2">
         {row.kind === "short" ? (
           <Button size="sm" onClick={() => setFillOpen(true)}>
-            补记支出
-          </Button>
+            {i18n.t("补记支出")}</Button>
         ) : null}
         {row.kind === "over" ? (
           <Button size="sm" onClick={() => setFillOpen(true)}>
-            补记收入
-          </Button>
+            {i18n.t("补记收入")}</Button>
         ) : null}
         {row.kind !== "matched" ? (
           <>
             <Button size="sm" variant="outline" onClick={() => explainWith("liability")}>
-              记为负债变动
-            </Button>
+              {i18n.t("记为负债变动")}</Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => {
-                save({ status: "pending", note: "待查" })
-                toast.success("已标为待查")
+                save({ status: "pending", note: i18n.t("待查") })
+                toast.success(i18n.t("已标为待查"))
                 onCollapse()
               }}
             >
-              标为待查
-            </Button>
+              {i18n.t("标为待查")}</Button>
           </>
         ) : null}
         {row.kind === "matched" && row.status !== "matched" ? (
           <Button
             size="sm"
             onClick={() => {
-              save({ status: "matched", note: row.note || "已对齐" })
-              toast.success(`${monthLabel(row.month)} 已确认对齐`)
+              save({ status: "matched", note: row.note || i18n.t("已对齐") })
+              toast.success(i18n.tpl("{0} 已确认对齐", monthLabel(row.month)))
               onCollapse()
             }}
           >
             <Check data-icon="inline-start" />
-            确认对平
-          </Button>
+            {i18n.t("确认对平")}</Button>
         ) : null}
         {row.adjustment !== 0 ? (
           <Button
@@ -490,11 +485,10 @@ function ReconcileDetail({
             variant="ghost"
             onClick={() => {
               save({ status: "open", adjustment: 0, reason: "", note: "" })
-              toast.success("已撤销调整")
+              toast.success(i18n.t("已撤销调整"))
             }}
           >
-            撤销调整
-          </Button>
+            {i18n.t("撤销调整")}</Button>
         ) : null}
         {row.supersededValuationAdjustment !== 0 ? (
           <Button
@@ -502,11 +496,10 @@ function ReconcileDetail({
             variant="ghost"
             onClick={() => {
               save({ status: "open", adjustment: 0, reason: "", note: "" })
-              toast.success("已撤销原估值填平")
+              toast.success(i18n.t("已撤销原估值填平"))
             }}
           >
-            撤销原估值填平
-          </Button>
+            {i18n.t("撤销原估值填平")}</Button>
         ) : null}
         {row.status !== "open" ? (
           <Button
@@ -514,29 +507,27 @@ function ReconcileDetail({
             variant="ghost"
             onClick={() => {
               save({ status: "open" })
-              toast.success("已撤销标记")
+              toast.success(i18n.t("已撤销标记"))
             }}
           >
-            撤销标记
-          </Button>
+            {i18n.t("撤销标记")}</Button>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-2">
         <p className="text-xs font-medium text-muted-foreground">
-          现金流 {flows.length} 笔
-        </p>
+          {i18n.t("现金流")} {flows.length} {i18n.t("笔")}</p>
         {flows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">这期间没有现金流。</p>
+          <p className="text-sm text-muted-foreground">{i18n.t("这期间没有现金流。")}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>日期</TableHead>
-                  <TableHead>分类</TableHead>
-                  <TableHead className="text-right">金额</TableHead>
-                  <TableHead>备注</TableHead>
+                  <TableHead>{i18n.t("日期")}</TableHead>
+                  <TableHead>{i18n.t("分类")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                  <TableHead>{i18n.t("备注")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -565,20 +556,19 @@ function ReconcileDetail({
 
       <div className="flex flex-col gap-2">
         <p className="text-xs font-medium text-muted-foreground">
-          账户收支 {txns.length} 笔
-          {row.transferTotal > 0 ? <> · 转账 <CNY value={row.transferTotal} /> 不计</> : null}
+          {i18n.t("账户收支")} {txns.length} {i18n.t("笔")}{row.transferTotal > 0 ? <> {i18n.t("· 转账")} <CNY value={row.transferTotal} /> {i18n.t("不计")}</> : null}
         </p>
         {txns.length === 0 ? (
-          <p className="text-sm text-muted-foreground">这期间没有账户收支。</p>
+          <p className="text-sm text-muted-foreground">{i18n.t("这期间没有账户收支。")}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border bg-background">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>日期</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>账户</TableHead>
-                  <TableHead className="text-right">金额</TableHead>
+                  <TableHead>{i18n.t("日期")}</TableHead>
+                  <TableHead>{i18n.t("类型")}</TableHead>
+                  <TableHead>{i18n.t("账户")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("金额")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -588,7 +578,7 @@ function ReconcileDetail({
                     <TableCell>
                       <Badge variant={item.kind === "transfer" ? "outline" : "secondary"}>
                         {accountTxnKindLabel[item.kind]}
-                        {item.kind === "transfer" ? " · 不计" : ""}
+                        {item.kind === "transfer" ? i18n.t(" · 不计") : ""}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -662,8 +652,8 @@ export function Reconcile({
     return (
       <EmptyState
         icon={Scale}
-        title="还不能对账"
-        description="至少要有两个月的扎账，才能算环比净资产。"
+        title={i18n.t("还不能对账")}
+        description={i18n.t("至少要有两个月的扎账，才能算环比净资产。")}
         className="py-16"
       />
     )
@@ -671,8 +661,8 @@ export function Reconcile({
 
   return (
     <TableCard
-      title="月度对账"
-      description="每个月一行。估值变动由投资账户自动算出，剩余差额待确认。"
+      title={i18n.t("月度对账")}
+      description={i18n.t("每个月一行。估值变动由投资账户自动算出，剩余差额待确认。")}
       icon={Scale}
     >
       <div className="overflow-x-auto px-(--card-spacing) pb-(--card-spacing)">
@@ -681,12 +671,12 @@ export function Reconcile({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12" />
-                <TableHead>月份</TableHead>
-                <TableHead className="text-right">环比净资产</TableHead>
-                <TableHead className="text-right">估值变动</TableHead>
-                <TableHead className="text-right">已解释</TableHead>
-                <TableHead className="text-right">待确认</TableHead>
-                <TableHead>结果</TableHead>
+                <TableHead>{i18n.t("月份")}</TableHead>
+                <TableHead className="text-right">{i18n.t("环比净资产")}</TableHead>
+                <TableHead className="text-right">{i18n.t("估值变动")}</TableHead>
+                <TableHead className="text-right">{i18n.t("已解释")}</TableHead>
+                <TableHead className="text-right">{i18n.t("待确认")}</TableHead>
+                <TableHead>{i18n.t("结果")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -702,7 +692,7 @@ export function Reconcile({
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label={isOpen ? "收起明细" : "展开明细"}
+                          aria-label={isOpen ? i18n.t("收起明细") : i18n.t("展开明细")}
                           onClick={(e) => {
                             e.stopPropagation()
                             setExpanded(isOpen ? undefined : item.month)

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import * as React from "react"
 import { Label, Pie, PieChart, Sector } from "recharts"
 import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
@@ -71,7 +72,7 @@ export function AssetAllocationChart({
 
   // 动态构建 chartConfig：资产类别来自用户录入，无法写死
   const chartConfig = React.useMemo<ChartConfig>(() => {
-    const config: ChartConfig = { value: { label: "金额" } }
+    const config: ChartConfig = { value: { label: i18n.t("金额") } }
     for (const slice of data) {
       config[slice.category] = { label: slice.category }
     }
@@ -107,14 +108,14 @@ export function AssetAllocationChart({
     return (
       <Card className={cn("flex flex-col", className)}>
         <CardHeader>
-          <CardTitle>资产配置</CardTitle>
-          <CardDescription>按类别占比（折合人民币）</CardDescription>
+          <CardTitle>{i18n.t("资产配置")}</CardTitle>
+          <CardDescription>{i18n.t("按类别占比（折合人民币）")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-1 items-center justify-center py-10">
           <EmptyState
             icon={PieChartIcon}
-            title="暂无资产数据"
-            description="录入资产账户后，这里会按类别展示占比。"
+            title={i18n.t("暂无资产数据")}
+            description={i18n.t("录入资产账户后，这里会按类别展示占比。")}
           />
         </CardContent>
       </Card>
@@ -124,16 +125,16 @@ export function AssetAllocationChart({
   return (
     <Card data-chart={id} className={cn("flex flex-col", className)}>
       <CardHeader>
-        <CardTitle>资产配置</CardTitle>
-        <CardDescription>按类别占比（折合人民币）</CardDescription>
+        <CardTitle>{i18n.t("资产配置")}</CardTitle>
+        <CardDescription>{i18n.t("按类别占比（折合人民币）")}</CardDescription>
         <CardAction>
           <Select value={effectiveActive} onValueChange={setActiveCategory}>
-            <SelectTrigger className="w-[150px]" aria-label="选择资产类别">
-              <SelectValue placeholder="选择类别" />
+            <SelectTrigger className="w-[150px]" aria-label={i18n.t("选择资产类别")}>
+              <SelectValue placeholder={i18n.t("选择类别")} />
             </SelectTrigger>
             <SelectContent align="end">
               <SelectGroup>
-                <SelectLabel>资产类别</SelectLabel>
+                <SelectLabel>{i18n.t("资产类别")}</SelectLabel>
                 {categories.map((key) => {
                   const slice = data.find((d) => d.category === key)
                   const config = chartConfig[key]

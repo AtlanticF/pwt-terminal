@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { ArrowLeftRight, Pencil, Plus, Trash2, Wallet } from "lucide-react"
 
 import { ActionButton, RowActions } from "@/components/action-button"
@@ -44,23 +45,22 @@ export function AccountsTable({
 
   return (
     <TableCard
-      title="账户资产记录"
-      description={`共 ${accounts.length} 个账户 · 金额为最后一次扎账快照，不能在这里修改`}
+      title={i18n.t("账户资产记录")}
+      description={i18n.tpl("共 {0} 个账户 · 金额为最后一次扎账快照，不能在这里修改", accounts.length)}
       icon={Wallet}
       actions={
         <Button size="sm" onClick={onAdd}>
           <Plus data-icon="inline-start" />
-          录入资产
-        </Button>
+          {i18n.t("录入资产")}</Button>
       }
     >
       <CardContent>
         {accounts.length === 0 ? (
           <EmptyState
             icon={Wallet}
-            title="还没有资产记录"
-            description="录入账户后，金额会在月度扎账里登记，这里只展示最后一次快照。"
-            actionLabel="录入资产"
+            title={i18n.t("还没有资产记录")}
+            description={i18n.t("录入账户后，金额会在月度扎账里登记，这里只展示最后一次快照。")}
+            actionLabel={i18n.t("录入资产")}
             onAction={onAdd}
             className="py-12"
           />
@@ -69,16 +69,16 @@ export function AccountsTable({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>账户 / 资产</TableHead>
-                  <TableHead>类别</TableHead>
-                  <TableHead>币种</TableHead>
-                  <TableHead className="text-right">扎账资产</TableHead>
-                  <TableHead>风险</TableHead>
-                  <TableHead>流动性</TableHead>
-                  <TableHead>标签</TableHead>
-                  <TableHead>扎账月份</TableHead>
-                  <TableHead className="min-w-40">备注</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{i18n.t("账户 / 资产")}</TableHead>
+                  <TableHead>{i18n.t("类别")}</TableHead>
+                  <TableHead>{i18n.t("币种")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("扎账资产")}</TableHead>
+                  <TableHead>{i18n.t("风险")}</TableHead>
+                  <TableHead>{i18n.t("流动性")}</TableHead>
+                  <TableHead>{i18n.t("标签")}</TableHead>
+                  <TableHead>{i18n.t("扎账月份")}</TableHead>
+                  <TableHead className="min-w-40">{i18n.t("备注")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -101,17 +101,16 @@ export function AccountsTable({
                           {snap ? <CNY value={snap.cnyValue} /> : "—"}
                         </span>
                         <Badge variant={snap ? "secondary" : "outline"}>
-                          {snap ? "最后一次扎账" : "尚未扎账"}
+                          {snap ? i18n.t("最后一次扎账") : i18n.t("尚未扎账")}
                         </Badge>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={RISK_BADGE[a.risk]}>{a.risk}风险</Badge>
+                      <Badge variant={RISK_BADGE[a.risk]}>{a.risk}{i18n.t("风险")}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant={LIQUIDITY_BADGE[a.liquidity]}>
-                        {a.liquidity}流动
-                      </Badge>
+                        {a.liquidity}{i18n.t("流动")}</Badge>
                     </TableCell>
                     <TableCell>
                       {a.tags.length > 0 ? (
@@ -136,24 +135,24 @@ export function AccountsTable({
                       <RowActions>
                         <ActionButton
                           icon={ArrowLeftRight}
-                          label={`为 ${a.name} 记一笔`}
+                          label={i18n.tpl("为 {0} 记一笔", a.name)}
                           onClick={() => onRecord(a)}
                         />
                         <ActionButton
                           icon={Pencil}
-                          label={`编辑 ${a.name}`}
+                          label={i18n.tpl("编辑 {0}", a.name)}
                           onClick={() => onEdit(a)}
                         />
                         <ActionButton
                           icon={Trash2}
-                          label={`删除 ${a.name}`}
+                          label={i18n.tpl("删除 {0}", a.name)}
                           destructive
                           onClick={() =>
                             confirm({
-                              title: `删除「${a.name}」？`,
+                              title: i18n.tpl("删除「{0}」？", a.name),
                               description:
-                                "该操作不可撤销，资产记录与其历史快照会被一并移除。",
-                              confirmText: "删除",
+                                i18n.t("该操作不可撤销，资产记录与其历史快照会被一并移除。"),
+                              confirmText: i18n.t("删除"),
                               variant: "destructive",
                               onConfirm: () => onDelete(a.id),
                             })

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { AlertTriangle, Info, ShieldAlert } from "lucide-react"
 
 import {
@@ -15,7 +16,7 @@ import type { RiskWarning } from "@/lib/risk"
  */
 export function RiskAlertIndicator({
   warnings,
-  label = "风险提示",
+  label = i18n.t("风险提示"),
   tooltipLabel,
 }: {
   warnings: RiskWarning[]
@@ -34,7 +35,7 @@ export function RiskAlertIndicator({
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label={`${warnings.length} 条${label}`}
+              aria-label={i18n.tpl("{0} 条{1}", warnings.length, label)}
               className={cn(
                 "focus-ring relative flex h-7 items-center gap-1 border px-2 text-[10px] font-semibold transition-colors",
                 tone === "danger"
@@ -48,13 +49,12 @@ export function RiskAlertIndicator({
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          {tooltipLabel ?? (tone === "danger" ? "风险警示" : "集中度提示")} ·{" "}
-          {warnings.length} 条，点击查看
-        </TooltipContent>
+          {tooltipLabel ?? (tone === "danger" ? i18n.t("风险警示") : i18n.t("集中度提示"))} ·{" "}
+          {warnings.length} {i18n.t("条，点击查看")}</TooltipContent>
       </Tooltip>
 
       <PopoverContent align="end" side="bottom" className="w-[340px] p-3">
-        <div className="eyebrow mb-2.5 !text-[0.55rem]">RISK SIGNALS / 风险信号</div>
+        <div className="eyebrow mb-2.5 !text-[0.55rem]">{i18n.t("RISK SIGNALS / 风险信号")}</div>
         <ul className="flex flex-col gap-2">
           {warnings.map((w) => (
             <li

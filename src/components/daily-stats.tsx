@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, type ReactNode } from "react"
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 import { CalendarDays, X } from "lucide-react"
@@ -38,11 +39,6 @@ import { cn } from "@/lib/utils"
 /** 图表一次最多画这么多天，再多只取最近的一段，避免柱子挤成一团 */
 const CHART_DAYS = 31
 
-const chartConfig = {
-  inflow: { label: "当日流入", color: "var(--color-chart-2)" },
-  outflow: { label: "当日流出", color: "var(--color-chart-5)" },
-  net: { label: "当日净额", color: "var(--color-chart-1)" },
-} satisfies ChartConfig
 
 function Metric({
   label,
@@ -88,6 +84,11 @@ export function DailyStats({
   activeDate: string | null
   onSelectDate: (date: string | null) => void
 }) {
+const chartConfig = {
+  inflow: { label: i18n.t("当日流入"), color: "var(--color-chart-2)" },
+  outflow: { label: i18n.t("当日流出"), color: "var(--color-chart-5)" },
+  net: { label: i18n.t("当日净额"), color: "var(--color-chart-1)" },
+} satisfies ChartConfig
   const rows = useMemo(() => buildDailyRows(records), [records])
   const summary = useMemo(() => summarizeDaily(month, rows), [rows, month])
 
@@ -103,21 +104,20 @@ export function DailyStats({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
-          <span>每日统计</span>
+          <span>{i18n.t("每日统计")}</span>
         </CardTitle>
         <CardDescription>
-          {scopeLabel}内按天汇总：流入 / 流出 / 净额与笔数。点任意一天可把下方明细筛到那天。
-        </CardDescription>
+          {scopeLabel}{i18n.t("内按天汇总：流入 / 流出 / 净额与笔数。点任意一天可把下方明细筛到那天。")}</CardDescription>
         {activeDate ? (
           <CardAction>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => onSelectDate(null)}
-              aria-label="取消按日筛选"
+              aria-label={i18n.t("取消按日筛选")}
             >
               <X data-icon="inline-start" />
-              取消筛选 {activeDate.slice(5)}
+              {i18n.t("取消筛选")} {activeDate.slice(5)}
             </Button>
           </CardAction>
         ) : null}
@@ -127,42 +127,41 @@ export function DailyStats({
         {rows.length === 0 ? (
           <EmptyState
             icon={CalendarDays}
-            title="这个口径下还没有流水"
-            description="录入现金流入 / 流出后，这里会按天汇总出每日收支。"
+            title={i18n.t("这个口径下还没有流水")}
+            description={i18n.t("录入现金流入 / 流出后，这里会按天汇总出每日收支。")}
             className="py-8"
           />
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Metric
-                label="有流水天数"
-                value={`${rows.length} 天`}
+                label={i18n.t("有流水天数")}
+                value={i18n.tpl("{0} 天", rows.length)}
                 hint={
                   month === "all"
-                    ? `跨度 ${summary.days} 天`
-                    : `当月已过 ${summary.days} 天`
+                    ? i18n.tpl("跨度 {0} 天", summary.days)
+                    : i18n.tpl("当月已过 {0} 天", summary.days)
                 }
               />
               <Metric
-                label="日均流出"
+                label={i18n.t("日均流出")}
                 value={<CNY value={summary.avgOutflow} />}
                 hint={
                   <>
-                    合计 <CNY value={summary.outflow} /> ÷ {summary.days} 天
-                  </>
+                    {i18n.t("合计")} <CNY value={summary.outflow} /> ÷ {summary.days} {i18n.t("天")}</>
                 }
               />
               <Metric
-                label="单日最高流出"
+                label={i18n.t("单日最高流出")}
                 value={summary.peak ? <CNY value={summary.peak.outflow} /> : "—"}
-                hint={summary.peak ? `${summary.peak.date.slice(5)} · ${summary.peak.count} 笔` : undefined}
+                hint={summary.peak ? i18n.tpl("{0} · {1} 笔", summary.peak.date.slice(5), summary.peak.count) : undefined}
               />
               <Metric
-                label="日均净额"
+                label={i18n.t("日均净额")}
                 value={<CNY value={summary.avgNet} signed />}
                 hint={
                   <>
-                    {summary.surplusDays} 天为正 · 合计{" "}
+                    {summary.surplusDays} {i18n.t("天为正 · 合计")}{" "}
                     <CNY value={summary.net} signed />
                   </>
                 }
@@ -190,7 +189,7 @@ export function DailyStats({
                   width={64}
                   tickFormatter={(value) =>
                     Math.abs(Number(value)) >= 10000
-                      ? `${(Number(value) / 10000).toFixed(1)}万`
+                      ? i18n.tpl("{0}万", (Number(value) / 10000).toFixed(1))
                       : Number(value).toFixed(0)
                   }
                 />
@@ -231,11 +230,11 @@ export function DailyStats({
               <Table>
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
-                    <TableHead>日期</TableHead>
-                    <TableHead className="text-right">笔数</TableHead>
-                    <TableHead className="text-right">流入</TableHead>
-                    <TableHead className="text-right">流出</TableHead>
-                    <TableHead className="text-right">净额</TableHead>
+                    <TableHead>{i18n.t("日期")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("笔数")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("流入")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("流出")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("净额")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -254,7 +253,7 @@ export function DailyStats({
                         <TableCell className="font-medium">
                           <span className="flex items-center gap-2">
                             {row.date}
-                            {active ? <Badge variant="secondary">筛选中</Badge> : null}
+                            {active ? <Badge variant="secondary">{i18n.t("筛选中")}</Badge> : null}
                           </span>
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-muted-foreground">
@@ -287,8 +286,7 @@ export function DailyStats({
 
             {rows.length > CHART_DAYS ? (
               <p className="text-xs text-muted-foreground">
-                共 {rows.length} 天，图表只画最近 {CHART_DAYS} 天；下方表格是完整清单。
-              </p>
+                {i18n.t("共")} {rows.length} {i18n.t("天，图表只画最近")} {CHART_DAYS} {i18n.t("天；下方表格是完整清单。")}</p>
             ) : null}
           </>
         )}

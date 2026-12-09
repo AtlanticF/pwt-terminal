@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useState } from "react"
 import {
   ArrowLeft,
@@ -35,16 +36,20 @@ import { cn } from "@/lib/utils"
 import { AI_PRESETS, type AiConfig, type AiTestResult } from "@/data/analysis"
 import { saveAiConfig, testAiConnection } from "@/lib/api"
 
-const STEPS = [
-  { id: 0, label: "服务端点", hint: "选服务商或填 BASE URL" },
-  { id: 1, label: "模型与密钥", hint: "模型名、API Key、超时" },
-  { id: 2, label: "测试并保存", hint: "连通测试后落盘" },
+function getSteps() {
+  return [
+  { id: 0, label: i18n.t("服务端点"), hint: i18n.t("选服务商或填 BASE URL") },
+  { id: 1, label: i18n.t("模型与密钥"), hint: i18n.t("模型名、API Key、超时") },
+  { id: 2, label: i18n.t("测试并保存"), hint: i18n.t("连通测试后落盘") },
 ]
+}
+
+
 
 function StepRail({ step }: { step: number }) {
   return (
     <ol className="flex items-stretch gap-1.5 border-b border-[var(--border-subtle)] pb-3">
-      {STEPS.map((s, i) => {
+      {getSteps().map((s, i) => {
         const done = i < step
         const active = i === step
         return (
@@ -164,16 +169,16 @@ export function AiConfigDialog({
       })
       setResult(res)
       if (res.ok) {
-        toast.success("连通测试通过", {
+        toast.success(i18n.t("连通测试通过"), {
           description: `${res.model} · ${res.latencyMs} ms`,
         })
       } else {
-        toast.error("连通测试失败", { description: res.error })
+        toast.error(i18n.t("连通测试失败"), { description: res.error })
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       setResult({ ok: false, endpoint: baseUrl, model, error: message })
-      toast.error("连通测试失败", { description: message })
+      toast.error(i18n.t("连通测试失败"), { description: message })
     } finally {
       setTesting(false)
     }
@@ -189,12 +194,12 @@ export function AiConfigDialog({
         timeoutMs: Math.round((Number(timeoutSec) || 120) * 1000),
       })
       onSaved(next)
-      toast.success("AI 接入配置已保存", {
+      toast.success(i18n.t("AI 接入配置已保存"), {
         description: `${next.baseUrl} · ${next.model}`,
       })
       onOpenChange(false)
     } catch (err) {
-      toast.error("保存失败", {
+      toast.error(i18n.t("保存失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
     } finally {
@@ -207,11 +212,9 @@ export function AiConfigDialog({
       <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Settings className="size-4" aria-hidden /> AI 接入配置
-          </DialogTitle>
+            <Settings className="size-4" aria-hidden /> {i18n.t("AI 接入配置")}</DialogTitle>
           <DialogDescription>
-            三步完成：填端点 → 配模型与密钥 → 测试保存。OpenAI 兼容接口，配置只存本地。
-          </DialogDescription>
+            {i18n.t("三步完成：填端点 → 配模型与密钥 → 测试保存。OpenAI 兼容接口，配置只存本地。")}</DialogDescription>
         </DialogHeader>
 
         <StepRail step={step} />
@@ -231,8 +234,7 @@ export function AiConfigDialog({
                 className="amt"
               />
               <FieldDescription>
-                以 <code>/v1</code> 结尾，不要带 /chat/completions。可从下面预设选一个。
-              </FieldDescription>
+                {i18n.t("以")} <code>/v1</code> {i18n.t("结尾，不要带 /chat/completions。可从下面预设选一个。")}</FieldDescription>
               <PresetChips
                 options={AI_PRESETS.map((p) => p.baseUrl)}
                 onPick={setBaseUrl}
@@ -245,7 +247,7 @@ export function AiConfigDialog({
         {step === 1 ? (
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="ai-model">模型名称</FieldLabel>
+              <FieldLabel htmlFor="ai-model">{i18n.t("模型名称")}</FieldLabel>
               <Input
                 id="ai-model"
                 value={model}
@@ -268,7 +270,7 @@ export function AiConfigDialog({
                   type={showKey ? "text" : "password"}
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={keyHint ? `已保存：${keyHint}（留空则不变）` : "sk-..."}
+                  placeholder={keyHint ? i18n.tpl("已保存：{0}（留空则不变）", keyHint) : "sk-..."}
                   autoComplete="off"
                   spellCheck={false}
                   className="amt pr-10"
@@ -276,7 +278,7 @@ export function AiConfigDialog({
                 <button
                   type="button"
                   onClick={() => setShowKey((v) => !v)}
-                  aria-label={showKey ? "隐藏 Key" : "显示 Key"}
+                  aria-label={showKey ? i18n.t("隐藏 Key") : i18n.t("显示 Key")}
                   className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -284,13 +286,13 @@ export function AiConfigDialog({
               </div>
               <FieldDescription>
                 {usingSavedKey
-                  ? "留空表示继续沿用已保存的 Key；填新的会覆盖它。"
-                  : "只写入本地配置文件，接口永远返回掩码后的值。"}
+                  ? i18n.t("留空表示继续沿用已保存的 Key；填新的会覆盖它。")
+                  : i18n.t("只写入本地配置文件，接口永远返回掩码后的值。")}
               </FieldDescription>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="ai-timeout">单次请求超时（秒）</FieldLabel>
+              <FieldLabel htmlFor="ai-timeout">{i18n.t("单次请求超时（秒）")}</FieldLabel>
               <Input
                 id="ai-timeout"
                 type="number"
@@ -300,7 +302,7 @@ export function AiConfigDialog({
                 onChange={(e) => setTimeoutSec(e.target.value)}
                 className="amt w-28"
               />
-              <FieldDescription>分批并发调用，每批受此超时限制；模型慢就调大（默认 120）。</FieldDescription>
+              <FieldDescription>{i18n.t("分批并发调用，每批受此超时限制；模型慢就调大（默认 120）。")}</FieldDescription>
             </Field>
           </FieldGroup>
         ) : null}
@@ -309,20 +311,20 @@ export function AiConfigDialog({
         {step === 2 ? (
           <div className="flex flex-col gap-3">
             <div className="border-[var(--border-subtle)] bg-[var(--bg-elevated)] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border p-3 text-[11px]">
-              <span className="text-[var(--text-muted)]">端点</span>
+              <span className="text-[var(--text-muted)]">{i18n.t("端点")}</span>
               <span className="amt truncate text-[var(--text-primary)]">{baseUrl.trim() || "—"}</span>
-              <span className="text-[var(--text-muted)]">模型</span>
+              <span className="text-[var(--text-muted)]">{i18n.t("模型")}</span>
               <span className="amt text-[var(--text-primary)]">{model.trim() || "—"}</span>
-              <span className="text-[var(--text-muted)]">密钥</span>
+              <span className="text-[var(--text-muted)]">{i18n.t("密钥")}</span>
               <span className="text-[var(--text-secondary)]">
-                {usingSavedKey ? `沿用已保存 ${keyHint}` : "使用新填的 Key"}
+                {usingSavedKey ? i18n.tpl("沿用已保存 {0}", keyHint) : i18n.t("使用新填的 Key")}
               </span>
-              <span className="text-[var(--text-muted)]">超时</span>
-              <span className="amt text-[var(--text-primary)]">{timeoutSec || "120"} 秒</span>
+              <span className="text-[var(--text-muted)]">{i18n.t("超时")}</span>
+              <span className="amt text-[var(--text-primary)]">{timeoutSec || "120"} {i18n.t("秒")}</span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[11px] font-semibold text-[var(--text-primary)]">连通测试</div>
+              <div className="text-[11px] font-semibold text-[var(--text-primary)]">{i18n.t("连通测试")}</div>
               <Button
                 variant="outline"
                 size="sm"
@@ -334,7 +336,7 @@ export function AiConfigDialog({
                 ) : (
                   <Send data-icon="inline-start" />
                 )}
-                {testing ? "测试中…" : "发送 hello 测试"}
+                {testing ? i18n.t("测试中…") : i18n.t("发送 hello 测试")}
               </Button>
             </div>
 
@@ -344,13 +346,13 @@ export function AiConfigDialog({
                   <CheckCircle2 className="text-[var(--finance-inflow)]" />
                   <AlertDescription>
                     <div className="flex flex-col gap-1 text-[11px]">
-                      <span className="font-semibold text-[var(--finance-inflow)]">连通成功</span>
+                      <span className="font-semibold text-[var(--finance-inflow)]">{i18n.t("连通成功")}</span>
                       <span className="text-[var(--text-muted)]">
                         {result.endpoint} · {result.model} · {result.latencyMs} ms
                       </span>
                       {result.reply ? (
                         <span className="border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-sm border px-2 py-1">
-                          模型回复：{result.reply}
+                          {i18n.t("模型回复：")}{result.reply}
                         </span>
                       ) : null}
                     </div>
@@ -361,7 +363,7 @@ export function AiConfigDialog({
                   <XCircle />
                   <AlertDescription>
                     <div className="flex flex-col gap-1 text-[11px]">
-                      <span className="font-semibold">连通失败</span>
+                      <span className="font-semibold">{i18n.t("连通失败")}</span>
                       <span>{result.error}</span>
                     </div>
                   </AlertDescription>
@@ -369,15 +371,13 @@ export function AiConfigDialog({
               )
             ) : (
               <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
-                测试会向当前端点发送一条 <code>hello</code>（temperature=0、max_tokens=64），拿到非空回复即视为连通。可跳过测试直接保存。
-              </p>
+                {i18n.t("测试会向当前端点发送一条")} <code>hello</code>{i18n.t("（temperature=0、max_tokens=64），拿到非空回复即视为连通。可跳过测试直接保存。")}</p>
             )}
 
             {config?.source === "env" ? (
               <span className="flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <ShieldCheck className="size-3.5" />
-                当前生效的是 server/.env 里的配置，界面保存后会覆盖它
-              </span>
+                {i18n.t("当前生效的是 server/.env 里的配置，界面保存后会覆盖它")}</span>
             ) : null}
           </div>
         ) : null}
@@ -385,20 +385,18 @@ export function AiConfigDialog({
         <DialogFooter>
           {step > 0 ? (
             <Button variant="outline" onClick={() => setStep((n) => n - 1)}>
-              <ArrowLeft data-icon="inline-start" /> 上一步
-            </Button>
+              <ArrowLeft data-icon="inline-start" /> {i18n.t("上一步")}</Button>
           ) : (
-            <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>{i18n.t("取消")}</Button>
           )}
           {step < 2 ? (
             <Button onClick={() => setStep((n) => n + 1)} disabled={!canNext}>
-              下一步 <ArrowRight data-icon="inline-end" />
+              {i18n.t("下一步")} <ArrowRight data-icon="inline-end" />
             </Button>
           ) : (
             <Button onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
-              保存配置
-            </Button>
+              {i18n.t("保存配置")}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -419,11 +417,11 @@ export function AiConfigButton({
       variant={compact ? "ghost" : "outline"}
       size={compact ? "icon" : "sm"}
       onClick={onClick}
-      aria-label="AI 接入配置"
-      title="AI 接入配置"
+      aria-label={i18n.t("AI 接入配置")}
+      title={i18n.t("AI 接入配置")}
     >
       <Settings data-icon={compact ? undefined : "inline-start"} />
-      {compact ? null : "AI 设置"}
+      {compact ? null : i18n.t("AI 设置")}
     </Button>
   )
 }

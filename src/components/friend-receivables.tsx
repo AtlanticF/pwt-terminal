@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Fragment, useMemo, useState } from "react"
 import {
   ChevronDown,
@@ -119,68 +120,67 @@ function FriendDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>{editing ? "编辑朋友债权" : "登记朋友欠款"}</DialogTitle>
+          <DialogTitle>{editing ? i18n.t("编辑朋友债权") : i18n.t("登记朋友欠款")}</DialogTitle>
           <DialogDescription>
-            科目：我的资产 → 其他应收款-朋友。账面原值与可回收评估分开记录。
-          </DialogDescription>
+            {i18n.t("科目：我的资产 → 其他应收款-朋友。账面原值与可回收评估分开记录。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={nameInvalid}>
-              <FieldLabel htmlFor="fr-name">借款人</FieldLabel>
+              <FieldLabel htmlFor="fr-name">{i18n.t("借款人")}</FieldLabel>
               <Input
                 id="fr-name"
-                placeholder="如：张三"
+                placeholder={i18n.t("如：张三")}
                 value={name}
                 aria-invalid={nameInvalid}
                 onChange={(e) => setName(e.target.value)}
               />
-              {nameInvalid ? <FieldError>请填写借款人</FieldError> : null}
+              {nameInvalid ? <FieldError>{i18n.t("请填写借款人")}</FieldError> : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="fr-date">出借日期</FieldLabel>
+              <FieldLabel htmlFor="fr-date">{i18n.t("出借日期")}</FieldLabel>
               <DatePicker id="fr-date" value={date} onChange={setDate} />
             </Field>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={amountInvalid}>
-              <FieldLabel htmlFor="fr-original">账面原值（元）</FieldLabel>
+              <FieldLabel htmlFor="fr-original">{i18n.t("账面原值（元）")}</FieldLabel>
               <Input
                 id="fr-original"
                 type="number"
                 inputMode="decimal"
-                placeholder="累计借出金额"
+                placeholder={i18n.t("累计借出金额")}
                 value={originalAmount}
                 aria-invalid={amountInvalid}
                 onChange={(e) => setOriginalAmount(e.target.value)}
                 className="tabular-nums"
               />
               {amountInvalid ? (
-                <FieldError>原值需大于 0</FieldError>
+                <FieldError>{i18n.t("原值需大于 0")}</FieldError>
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="fr-estimate">可回收评估（元）</FieldLabel>
+              <FieldLabel htmlFor="fr-estimate">{i18n.t("可回收评估（元）")}</FieldLabel>
               <Input
                 id="fr-estimate"
                 type="number"
                 inputMode="decimal"
-                placeholder="保守估计能收回的金额"
+                placeholder={i18n.t("保守估计能收回的金额")}
                 value={recoverableEstimate}
                 onChange={(e) => setRecoverableEstimate(e.target.value)}
                 className="tabular-nums"
               />
-              <FieldDescription>与账面的差额即风险敞口</FieldDescription>
+              <FieldDescription>{i18n.t("与账面的差额即风险敞口")}</FieldDescription>
             </Field>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="fr-note">备注</FieldLabel>
+            <FieldLabel htmlFor="fr-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="fr-note"
-              placeholder="如：无固定还款计划，零散还款"
+              placeholder={i18n.t("如：无固定还款计划，零散还款")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -189,9 +189,8 @@ function FriendDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -253,21 +252,20 @@ function RepaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>登记回款 · {record?.name}</DialogTitle>
+          <DialogTitle>{i18n.t("登记回款 ·")} {record?.name}</DialogTitle>
           <DialogDescription>
-            当前账面余额 {record ? <CNY value={balance(record)} /> : "—"}
-            ，回款后自动扣减。
-          </DialogDescription>
+            {i18n.t("当前账面余额")} {record ? <CNY value={balance(record)} /> : "—"}
+            {i18n.t("，回款后自动扣减。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="rp-date">回款日期</FieldLabel>
+              <FieldLabel htmlFor="rp-date">{i18n.t("回款日期")}</FieldLabel>
               <DatePicker id="rp-date" value={date} onChange={setDate} />
             </Field>
             <Field data-invalid={amountInvalid}>
-              <FieldLabel htmlFor="rp-amount">回款金额（元）</FieldLabel>
+              <FieldLabel htmlFor="rp-amount">{i18n.t("回款金额（元）")}</FieldLabel>
               <Input
                 id="rp-amount"
                 type="number"
@@ -277,14 +275,14 @@ function RepaymentDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 className="tabular-nums"
               />
-              {amountInvalid ? <FieldError>金额需大于 0</FieldError> : null}
+              {amountInvalid ? <FieldError>{i18n.t("金额需大于 0")}</FieldError> : null}
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="rp-note">备注</FieldLabel>
+            <FieldLabel htmlFor="rp-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="rp-note"
-              placeholder="如：微信转账还了 1000"
+              placeholder={i18n.t("如：微信转账还了 1000")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -293,9 +291,8 @@ function RepaymentDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存回款</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存回款")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -339,32 +336,32 @@ export function FriendReceivables({
 
   const cards = [
     {
-      title: "账面原值合计",
+      title: i18n.t("账面原值合计"),
       value: <CNY value={stats.original} />,
-      description: "累计借出（其他应收款-朋友）",
+      description: i18n.t("累计借出（其他应收款-朋友）"),
       icon: HandCoins,
       tone: "accent" as const,
     },
     {
-      title: "已回款合计",
+      title: i18n.t("已回款合计"),
       value: <CNY value={stats.repaid} />,
-      description: "零散回款累计",
+      description: i18n.t("零散回款累计"),
       icon: Coins,
       tone: "positive" as const,
     },
     {
-      title: "账面余额合计",
+      title: i18n.t("账面余额合计"),
       value: <CNY value={stats.balance} />,
-      description: "原值 − 已回款",
+      description: i18n.t("原值 − 已回款"),
       icon: Users,
       tone: "neutral" as const,
     },
     {
-      title: "可回收评估合计",
+      title: i18n.t("可回收评估合计"),
       value: <CNY value={stats.estimate} />,
       description: (
         <>
-          保守估计 · 与账面的差额即风险敞口{" "}
+          {i18n.t("保守估计 · 与账面的差额即风险敞口")}{" "}
           <CNY value={Math.max(0, stats.balance - stats.estimate)} />
         </>
       ),
@@ -388,36 +385,32 @@ export function FriendReceivables({
 
       <Alert>
         <Coins aria-hidden />
-        <AlertTitle>流动性提示</AlertTitle>
+        <AlertTitle>{i18n.t("流动性提示")}</AlertTitle>
         <AlertDescription>
           <p>
-            朋友欠款无固定还款计划、回款极不稳定。
-            <strong className="font-medium">账面余额</strong>
-            只是名义数字，预算与应急资金规划请以
-            <strong className="font-medium">可回收评估</strong>
-            为准，不要把这些当成随时能用的现金。
-          </p>
+            {i18n.t("朋友欠款无固定还款计划、回款极不稳定。")}<strong className="font-medium">{i18n.t("账面余额")}</strong>
+            {i18n.t("只是名义数字，预算与应急资金规划请以")}<strong className="font-medium">{i18n.t("可回收评估")}</strong>
+            {i18n.t("为准，不要把这些当成随时能用的现金。")}</p>
         </AlertDescription>
       </Alert>
 
       <TableCard
-        title="朋友欠款明细"
-        description="账面原值 / 可回收评估分开记录，零散回款逐笔登记。点击行首箭头查看回款记录。"
+        title={i18n.t("朋友欠款明细")}
+        description={i18n.t("账面原值 / 可回收评估分开记录，零散回款逐笔登记。点击行首箭头查看回款记录。")}
         icon={Users}
         actions={
           <Button size="sm" onClick={openCreate}>
             <Plus data-icon="inline-start" />
-            登记欠款
-          </Button>
+            {i18n.t("登记欠款")}</Button>
         }
       >
         <CardContent>
           {sorted.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="还没有债权记录"
-              description="登记第一笔朋友欠款后，这里会显示账面余额与可回收评估的差额。"
-              actionLabel="登记欠款"
+              title={i18n.t("还没有债权记录")}
+              description={i18n.t("登记第一笔朋友欠款后，这里会显示账面余额与可回收评估的差额。")}
+              actionLabel={i18n.t("登记欠款")}
               onAction={openCreate}
               className="py-12"
             />
@@ -427,15 +420,15 @@ export function FriendReceivables({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12" />
-                    <TableHead>借款人</TableHead>
-                    <TableHead>出借日期</TableHead>
-                    <TableHead className="text-right">账面原值</TableHead>
-                    <TableHead className="text-right">已回款</TableHead>
-                    <TableHead className="text-right">账面余额</TableHead>
-                    <TableHead className="text-right">可回收评估</TableHead>
-                    <TableHead className="text-right">评估回收率</TableHead>
-                    <TableHead>备注</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
+                    <TableHead>{i18n.t("借款人")}</TableHead>
+                    <TableHead>{i18n.t("出借日期")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("账面原值")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("已回款")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("账面余额")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("可回收评估")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("评估回收率")}</TableHead>
+                    <TableHead>{i18n.t("备注")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -455,7 +448,7 @@ export function FriendReceivables({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={isOpen ? "收起回款记录" : "展开回款记录"}
+                              aria-label={isOpen ? i18n.t("收起回款记录") : i18n.t("展开回款记录")}
                               onClick={(e) => {
                                 e.stopPropagation()
                                 setExpanded(isOpen ? undefined : r.id)
@@ -511,11 +504,10 @@ export function FriendReceivables({
                                   setRepayOpen(true)
                                 }}
                               >
-                                回款
-                              </Button>
+                                {i18n.t("回款")}</Button>
                               <ActionButton
                                 icon={Pencil}
-                                label={`编辑 ${r.name}`}
+                                label={i18n.tpl("编辑 {0}", r.name)}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   setEditing(r)
@@ -524,14 +516,14 @@ export function FriendReceivables({
                               />
                               <ActionButton
                                 icon={Trash2}
-                                label={`删除 ${r.name}`}
+                                label={i18n.tpl("删除 {0}", r.name)}
                                 destructive
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   confirm({
-                                    title: `删除「${r.name}」的债权记录？`,
-                                    description: `含 ${r.repayments.length} 笔回款，该操作不可撤销。`,
-                                    confirmText: "删除",
+                                    title: i18n.tpl("删除「{0}」的债权记录？", r.name),
+                                    description: i18n.tpl("含 {0} 笔回款，该操作不可撤销。", r.repayments.length),
+                                    confirmText: i18n.t("删除"),
                                     variant: "destructive",
                                     onConfirm: () => onDelete(r.id),
                                   })
@@ -545,21 +537,18 @@ export function FriendReceivables({
                             <TableCell colSpan={10} className="p-4">
                               <div className="flex min-w-[480px] flex-col gap-2">
                                 <p className="text-xs font-medium text-muted-foreground">
-                                  {r.name} 的回款记录（{r.repayments.length} 笔）
-                                </p>
+                                  {r.name} {i18n.t("的回款记录（")}{r.repayments.length} {i18n.t("笔）")}</p>
                                 {r.repayments.length ? (
                                   <div className="overflow-x-auto rounded-lg border bg-background">
                                     <Table>
                                       <TableHeader>
                                         <TableRow>
-                                          <TableHead>回款日期</TableHead>
+                                          <TableHead>{i18n.t("回款日期")}</TableHead>
                                           <TableHead className="text-right">
-                                            金额
-                                          </TableHead>
-                                          <TableHead>备注</TableHead>
+                                            {i18n.t("金额")}</TableHead>
+                                          <TableHead>{i18n.t("备注")}</TableHead>
                                           <TableHead className="text-right">
-                                            操作
-                                          </TableHead>
+                                            {i18n.t("操作")}</TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
@@ -576,14 +565,14 @@ export function FriendReceivables({
                                               <RowActions>
                                                 <ActionButton
                                                   icon={Trash2}
-                                                  label="删除这笔回款"
+                                                  label={i18n.t("删除这笔回款")}
                                                   destructive
                                                   onClick={() =>
                                                     confirm({
-                                                      title: `删除这笔 ${formatCNY(rep.amount)} 的回款记录？`,
+                                                      title: i18n.tpl("删除这笔 {0} 的回款记录？", formatCNY(rep.amount)),
                                                       description:
-                                                        "该操作不可撤销。",
-                                                      confirmText: "删除",
+                                                        i18n.t("该操作不可撤销。"),
+                                                      confirmText: i18n.t("删除"),
                                                       variant: "destructive",
                                                       onConfirm: () =>
                                                         onUpdate({
@@ -606,8 +595,7 @@ export function FriendReceivables({
                                   </div>
                                 ) : (
                                   <p className="py-4 text-center text-sm text-muted-foreground">
-                                    还没有回款记录。
-                                  </p>
+                                    {i18n.t("还没有回款记录。")}</p>
                                 )}
                               </div>
                             </TableCell>

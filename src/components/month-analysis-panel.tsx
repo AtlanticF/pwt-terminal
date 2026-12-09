@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 import {
   AlertTriangle,
@@ -66,14 +67,14 @@ function LevelBadge({ level }: { level: NecessityLevel }) {
         color: LEVEL_COLORS[level],
         backgroundColor: `color-mix(in oklab, ${LEVEL_COLORS[level]} 16%, transparent)`,
       }}
-      title={LEVEL_DESCRIPTIONS[level]}
+      title={i18n.t(LEVEL_DESCRIPTIONS[level])}
     >
       <span
         aria-hidden
         className="size-1.5 rounded-full"
         style={{ backgroundColor: LEVEL_COLORS[level] }}
       />
-      {LEVEL_LABELS[level]}
+      {i18n.t(LEVEL_LABELS[level])}
     </span>
   )
 }
@@ -99,7 +100,7 @@ function NecessityBar({ totals }: { totals: MonthAnalysis["totals"] }) {
                 width: `${(s.value / total) * 100}%`,
                 backgroundColor: LEVEL_COLORS[s.level],
               }}
-              title={`${LEVEL_LABELS[s.level]} ${formatCNY(s.value)}`}
+              title={`${i18n.t(LEVEL_LABELS[s.level])} ${formatCNY(s.value)}`}
             />
           ))
         ) : null}
@@ -119,7 +120,7 @@ function NecessityBar({ totals }: { totals: MonthAnalysis["totals"] }) {
               <CNY value={s.value} />
             </div>
             <div className="text-xs text-muted-foreground tabular-nums">
-              占流出 <CopyablePercent value={outflow > 0 ? (s.value / outflow) * 100 : 0} />
+              {i18n.t("占流出")} <CopyablePercent value={outflow > 0 ? (s.value / outflow) * 100 : 0} />
             </div>
           </div>
         ))}
@@ -137,10 +138,10 @@ function ScoreDial({ analysis }: { analysis: MonthAnalysis }) {
         ? "text-chart-4"
         : "text-destructive"
   const items = [
-    { key: "savings", label: "结余率", max: 30 },
-    { key: "structure", label: "支出结构", max: 30 },
-    { key: "coverage", label: "收入覆盖", max: 20 },
-    { key: "buffer", label: "弹性缓冲", max: 20 },
+    { key: "savings", label: i18n.t("结余率"), max: 30 },
+    { key: "structure", label: i18n.t("支出结构"), max: 30 },
+    { key: "coverage", label: i18n.t("收入覆盖"), max: 20 },
+    { key: "buffer", label: i18n.t("弹性缓冲"), max: 20 },
   ] as const
 
   return (
@@ -155,8 +156,8 @@ function ScoreDial({ analysis }: { analysis: MonthAnalysis }) {
         </Badge>
       </div>
       <div className="text-xs text-muted-foreground">
-        公式分 {analysis.scoreFormula}
-        {analysis.engine === "ai" ? " · 已与模型主观分取平均" : ""}
+        {i18n.t("公式分")} {analysis.scoreFormula}
+        {analysis.engine === "ai" ? i18n.t(" · 已与模型主观分取平均") : ""}
       </div>
       <Separator />
       <div className="flex flex-col gap-1.5">
@@ -223,7 +224,7 @@ function RunningProgress({ progress }: { progress: AnalysisProgress }) {
     <div className="flex flex-col gap-2 rounded-xl border border-dashed bg-muted/30 p-4">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Loader2 aria-hidden className="size-4 animate-spin text-chart-1" />
-        {PHASE_LABELS[progress.phase] ?? "分析中"}
+        {i18n.t(PHASE_LABELS[progress.phase] ?? "分析中")}
         <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">
           {percent}%
         </span>
@@ -233,13 +234,11 @@ function RunningProgress({ progress }: { progress: AnalysisProgress }) {
         <span>{progress.message}</span>
         {progress.total > 1 && progress.phase === "classify" ? (
           <span className="tabular-nums">
-            {progress.done}/{progress.total} 批
-          </span>
+            {progress.done}/{progress.total} {i18n.t("批")}</span>
         ) : null}
       </div>
       <div className="text-xs text-muted-foreground">
-        模型逐批处理，通常需要十几秒到一分钟，别关页面；中途失败会自动用本地规则补位。
-      </div>
+        {i18n.t("模型逐批处理，通常需要十几秒到一分钟，别关页面；中途失败会自动用本地规则补位。")}</div>
     </div>
   )
 }
@@ -283,23 +282,22 @@ export function MonthAnalysisPanel({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sparkles aria-hidden className="size-4 text-chart-1" />
-          <span>{monthLabel(month)}现金流分析</span>
+          <span>{monthLabel(month)}{i18n.t("现金流分析")}</span>
           {analysis ? (
             <Badge variant={analysis.engine === "ai" ? "secondary" : "outline"}>
               {analysis.engine === "ai"
                 ? `AI${analysis.model ? ` · ${analysis.model}` : ""}`
                 : analysis.engine === "mixed"
-                  ? "AI（部分规则补位）"
-                  : "本地规则"}
+                  ? i18n.t("AI（部分规则补位）")
+                  : i18n.t("本地规则")}
             </Badge>
           ) : null}
           {analysis?.isPartialMonth ? (
-            <Badge variant="outline">进行中 · 已过 {analysis.progress.passed}/{analysis.progress.total} 天</Badge>
+            <Badge variant="outline">{i18n.t("进行中 · 已过")} {analysis.progress.passed}/{analysis.progress.total} {i18n.t("天")}</Badge>
           ) : null}
         </CardTitle>
         <CardDescription>
-          按「必要 / 中等必要 / 非必要」拆解当月流出，结余率、支出结构与可压缩空间一并给出
-        </CardDescription>
+          {i18n.t("按「必要 / 中等必要 / 非必要」拆解当月流出，结余率、支出结构与可压缩空间一并给出")}</CardDescription>
         <CardAction className="flex items-center gap-2">
           <AiConfigButton compact onClick={onOpenSettings} />
           {analysis ? (
@@ -315,17 +313,17 @@ export function MonthAnalysisPanel({
                 ) : (
                   <RefreshCw data-icon="inline-start" />
                 )}
-                {running ? "分析中…" : "重新分析"}
+                {running ? i18n.t("分析中…") : i18n.t("重新分析")}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="删除该月分析结果"
+                aria-label={i18n.t("删除该月分析结果")}
                 onClick={() =>
                   confirm({
-                    title: `删除 ${monthLabel(month)} 的分析结果？`,
-                    description: "删除后可随时重新分析。",
-                    confirmText: "删除",
+                    title: i18n.tpl("删除 {0} 的分析结果？", monthLabel(month)),
+                    description: i18n.t("删除后可随时重新分析。"),
+                    confirmText: i18n.t("删除"),
                     variant: "destructive",
                     onConfirm: onDelete,
                   })
@@ -343,9 +341,7 @@ export function MonthAnalysisPanel({
           <Alert>
             <CircleAlert />
             <AlertDescription>
-              未检测到模型 API Key，当前使用本地规则引擎（按备注关键词 + 分类基线判档）。
-              点右上角「AI 设置」填入 BASE URL、模型名与 Key，测试连通后即可切换为 AI 分析。
-            </AlertDescription>
+              {i18n.t("未检测到模型 API Key，当前使用本地规则引擎（按备注关键词 + 分类基线判档）。\n              点右上角「AI 设置」填入 BASE URL、模型名与 Key，测试连通后即可切换为 AI 分析。")}</AlertDescription>
           </Alert>
         ) : null}
 
@@ -368,7 +364,7 @@ export function MonthAnalysisPanel({
                 phase: "prepare",
                 done: 0,
                 total: 1,
-                message: "准备中",
+                message: i18n.t("准备中"),
                 ratio: 0.02,
               }
             }
@@ -378,15 +374,15 @@ export function MonthAnalysisPanel({
             icon={Sparkles}
             title={
               canAnalyze
-                ? `${monthLabel(month)}还没有分析结论`
-                : `${monthLabel(month)}没有现金流记录`
+                ? i18n.tpl("{0}还没有分析结论", monthLabel(month))
+                : i18n.tpl("{0}没有现金流记录", monthLabel(month))
             }
             description={
               canAnalyze
-                ? `共 ${records.length} 笔流水（其中流出 ${outflowCount} 笔）。分析会结合备注逐笔判定必要性，并给出当月诊断；月中未结束也能随时分析。`
-                : "先录入该月的收支记录，再回来生成分析。"
+                ? i18n.tpl("共 {0} 笔流水（其中流出 {1} 笔）。分析会结合备注逐笔判定必要性，并给出当月诊断；月中未结束也能随时分析。", records.length, outflowCount)
+                : i18n.t("先录入该月的收支记录，再回来生成分析。")
             }
-            actionLabel={canAnalyze ? "开始分析" : undefined}
+            actionLabel={canAnalyze ? i18n.t("开始分析") : undefined}
             onAction={canAnalyze ? () => onRun(false) : undefined}
             className="py-10"
           />
@@ -396,8 +392,7 @@ export function MonthAnalysisPanel({
               <Alert>
                 <AlertTriangle />
                 <AlertDescription>
-                  分析之后该月流水有变动，结论可能已过期，建议重新分析。
-                </AlertDescription>
+                  {i18n.t("分析之后该月流水有变动，结论可能已过期，建议重新分析。")}</AlertDescription>
               </Alert>
             ) : null}
 
@@ -407,25 +402,23 @@ export function MonthAnalysisPanel({
                 <NecessityBar totals={analysis.totals} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="rounded-lg border p-3">
-                    <div className="text-xs text-muted-foreground">刚性现金</div>
+                    <div className="text-xs text-muted-foreground">{i18n.t("刚性现金")}</div>
                     <div className="text-base font-semibold tabular-nums">
                       <CNY value={analysis.totals.rigidCash} />
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      必要 + 中等必要×50%
-                    </div>
+                      {i18n.t("必要 + 中等必要×50%")}</div>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <div className="text-xs text-muted-foreground">可压缩空间</div>
+                    <div className="text-xs text-muted-foreground">{i18n.t("可压缩空间")}</div>
                     <div className="text-base font-semibold tabular-nums text-chart-1">
                       <CNY value={analysis.totals.flexibleCash} />
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      中等必要×50% + 非必要
-                    </div>
+                      {i18n.t("中等必要×50% + 非必要")}</div>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <div className="text-xs text-muted-foreground">结余率</div>
+                    <div className="text-xs text-muted-foreground">{i18n.t("结余率")}</div>
                     <div
                       className={cn(
                         "text-base font-semibold tabular-nums",
@@ -437,7 +430,7 @@ export function MonthAnalysisPanel({
                       <CopyablePercent value={analysis.totals.savingsRate} />
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      净额 <CNY value={analysis.totals.net} signed />
+                      {i18n.t("净额")} <CNY value={analysis.totals.net} signed />
                     </div>
                   </div>
                 </div>
@@ -452,7 +445,7 @@ export function MonthAnalysisPanel({
 
             {analysis.projected ? (
               <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-                {analysis.projected.note} · 外推全月净额{" "}
+                {analysis.projected.note} {i18n.t("· 外推全月净额")}{" "}
                 <span className="font-medium tabular-nums">
                   <CNY value={analysis.projected.net} signed />
                 </span>
@@ -461,21 +454,21 @@ export function MonthAnalysisPanel({
 
             {analysis.comparison ? (
               <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <span>较 {monthLabel(analysis.comparison.month)}：</span>
+                <span>{i18n.t("较")} {monthLabel(analysis.comparison.month)}：</span>
                 <span>
-                  流出{" "}
+                  {i18n.t("流出")}{" "}
                   <span className="tabular-nums">
                     <CNY value={analysis.comparison.outflowDelta} signed />
                   </span>
                 </span>
                 <span>
-                  流入{" "}
+                  {i18n.t("流入")}{" "}
                   <span className="tabular-nums">
                     <CNY value={analysis.comparison.inflowDelta} signed />
                   </span>
                 </span>
                 <span>
-                  净额{" "}
+                  {i18n.t("净额")}{" "}
                   <span className="tabular-nums">
                     <CNY value={analysis.comparison.netDelta} signed />
                   </span>
@@ -486,19 +479,19 @@ export function MonthAnalysisPanel({
             <div className="grid gap-4 md:grid-cols-3">
               <InsightList
                 icon={CheckCircle2}
-                title="本月发现"
+                title={i18n.t("本月发现")}
                 items={analysis.highlights}
                 tone="text-chart-2"
               />
               <InsightList
                 icon={AlertTriangle}
-                title="风险提示"
+                title={i18n.t("风险提示")}
                 items={analysis.risks}
                 tone="text-destructive"
               />
               <InsightList
                 icon={Lightbulb}
-                title="可执行动作"
+                title={i18n.t("可执行动作")}
                 items={analysis.actions}
                 tone="text-chart-1"
               />
@@ -513,9 +506,8 @@ export function MonthAnalysisPanel({
                 onClick={() => setShowLevels((v) => !v)}
               >
                 <Target aria-hidden className="size-4 text-muted-foreground" />
-                分类拆解（{analysis.categories.length} 个分类）
-                <span className="text-xs text-muted-foreground">
-                  {showLevels ? "收起" : "展开"}
+                {i18n.t("分类拆解（")}{analysis.categories.length} {i18n.t("个分类）")}<span className="text-xs text-muted-foreground">
+                  {showLevels ? i18n.t("收起") : i18n.t("展开")}
                 </span>
               </button>
               {showLevels ? (
@@ -542,7 +534,7 @@ export function MonthAnalysisPanel({
                         />
                       </div>
                       <div className="text-xs text-muted-foreground tabular-nums">
-                        占流出 <CopyablePercent value={c.share} />
+                        {i18n.t("占流出")} <CopyablePercent value={c.share} />
                       </div>
                     </div>
                   ))}
@@ -552,19 +544,19 @@ export function MonthAnalysisPanel({
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
-                生成于 {new Date(analysis.generatedAt).toLocaleString("zh-CN")}
+                {i18n.t("生成于")} {new Date(analysis.generatedAt).toLocaleString("zh-CN")}
               </span>
               <span>·</span>
               <span>
                 {analysis.engine === "ai"
-                  ? "AI 分析"
+                  ? i18n.t("AI 分析")
                   : analysis.engine === "mixed"
-                    ? "AI 分析（部分规则补位）"
-                    : "本地规则引擎"}
+                    ? i18n.t("AI 分析（部分规则补位）")
+                    : i18n.t("本地规则引擎")}
                 {analysis.model ? `（${analysis.model}）` : ""}
               </span>
               <span>·</span>
-              <span>已分级 {analysis.classifications.length} 笔流出</span>
+              <span>{i18n.t("已分级")} {analysis.classifications.length} {i18n.t("笔流出")}</span>
             </div>
           </>
         )}

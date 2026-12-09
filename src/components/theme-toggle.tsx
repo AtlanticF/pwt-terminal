@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useEffect } from "react"
 import { MoonIcon, SunIcon } from "lucide-react"
 import { useTheme } from "next-themes"
@@ -25,14 +26,14 @@ export function ThemeToggle({ className }: { className?: string }) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={isDark ? "切换到浅色主题" : "切换到深色主题"}
+          aria-label={isDark ? i18n.t("切换到浅色主题") : i18n.t("切换到深色主题")}
           className={className}
           onClick={() => setTheme(isDark ? "light" : "dark")}
         >
           {isDark ? <SunIcon aria-hidden /> : <MoonIcon aria-hidden />}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{isDark ? "浅色主题" : "深色主题"}</TooltipContent>
+      <TooltipContent>{isDark ? i18n.t("浅色主题") : i18n.t("深色主题")}</TooltipContent>
     </Tooltip>
   )
 }

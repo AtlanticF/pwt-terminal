@@ -2,7 +2,7 @@
   "name": "pwt-terminal",
   "version": "1.0.0",
   "private": false,
-  "description": "PWT · Private Wealth Terminal — 云端静态界面 + 零依赖本地数据引擎",
+  "description": "PWT · Private Wealth Terminal — local-first personal wealth ledger with a cloud static UI and a zero-dependency local data engine",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AtlanticF/pwt-terminal.git"
@@ -14,7 +14,8 @@
   "files": [
     "dist/",
     "server/*.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18"
@@ -59,5 +60,6 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.67.0",
     "vite": "^8.2.2"
-  }
+  },
+  "license": "MIT"
 }

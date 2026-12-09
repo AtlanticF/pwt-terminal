@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useEffect, useMemo, useState } from "react"
 import {
   ArrowDownRight,
@@ -175,40 +176,39 @@ function CashFlowDialog({
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "编辑现金流记录" : "录入现金流入 / 流出"}
+            {editing ? i18n.t("编辑现金流记录") : i18n.t("录入现金流入 / 流出")}
           </DialogTitle>
           <DialogDescription>
-            记录日常现金收支流水。流入（进钱）与流出（出钱）分开记录。
-          </DialogDescription>
+            {i18n.t("记录日常现金收支流水。流入（进钱）与流出（出钱）分开记录。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="cf-type">收支类型</FieldLabel>
+              <FieldLabel htmlFor="cf-type">{i18n.t("收支类型")}</FieldLabel>
               <Select value={type} onValueChange={handleTypeChange}>
                 <SelectTrigger id="cf-type" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>收支类型</SelectLabel>
-                    <SelectItem value="inflow">现金流入</SelectItem>
-                    <SelectItem value="outflow">现金流出</SelectItem>
+                    <SelectLabel>{i18n.t("收支类型")}</SelectLabel>
+                    <SelectItem value="inflow">{i18n.t("现金流入")}</SelectItem>
+                    <SelectItem value="outflow">{i18n.t("现金流出")}</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="cf-category">分类</FieldLabel>
+              <FieldLabel htmlFor="cf-category">{i18n.t("分类")}</FieldLabel>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger id="cf-category" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>分类</SelectLabel>
+                    <SelectLabel>{i18n.t("分类")}</SelectLabel>
                     {options.map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
@@ -217,8 +217,7 @@ function CashFlowDialog({
                   </SelectGroup>
                   {type === "inflow" ? null : (
                     <div className="border-t px-2 py-1.5 text-xs text-muted-foreground">
-                      {CATEGORY_BASE_LEVEL[category] ?? "中等必要"}（规则引擎基线，AI 分析会按备注重判）
-                    </div>
+                      {CATEGORY_BASE_LEVEL[category] ?? i18n.t("中等必要")}{i18n.t("（规则引擎基线，AI 分析会按备注重判）")}</div>
                   )}
                 </SelectContent>
               </Select>
@@ -227,7 +226,7 @@ function CashFlowDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={amountInvalid}>
-              <FieldLabel htmlFor="cf-amount">金额（元）</FieldLabel>
+              <FieldLabel htmlFor="cf-amount">{i18n.t("金额（元）")}</FieldLabel>
               <Input
                 id="cf-amount"
                 type="number"
@@ -238,18 +237,18 @@ function CashFlowDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 className="tabular-nums"
               />
-              {amountInvalid ? <FieldError>金额需大于 0</FieldError> : null}
+              {amountInvalid ? <FieldError>{i18n.t("金额需大于 0")}</FieldError> : null}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="cf-date">收支日期</FieldLabel>
+              <FieldLabel htmlFor="cf-date">{i18n.t("收支日期")}</FieldLabel>
               <DatePicker id="cf-date" value={date} onChange={setDate} />
             </Field>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="cf-recorded-at">记录时间</FieldLabel>
+              <FieldLabel htmlFor="cf-recorded-at">{i18n.t("记录时间")}</FieldLabel>
               <Input
                 id="cf-recorded-at"
                 type="datetime-local"
@@ -259,16 +258,15 @@ function CashFlowDialog({
                 className="tabular-nums"
               />
               <FieldDescription>
-                这笔流水录入系统的时刻，默认当前时间；编辑旧记录时沿用原值。
-              </FieldDescription>
+                {i18n.t("这笔流水录入系统的时刻，默认当前时间；编辑旧记录时沿用原值。")}</FieldDescription>
             </Field>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="cf-note">备注</FieldLabel>
+            <FieldLabel htmlFor="cf-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="cf-note"
-              placeholder="如：发工资 / 交房租 / 朋友还了 2000"
+              placeholder={i18n.t("如：发工资 / 交房租 / 朋友还了 2000")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -277,9 +275,8 @@ function CashFlowDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -410,7 +407,7 @@ export function CashFlow({
       phase: "prepare",
       done: 0,
       total: 1,
-      message: "准备数据",
+      message: i18n.t("准备数据"),
       ratio: 0.02,
     })
     try {
@@ -422,14 +419,14 @@ export function CashFlow({
       setAnalysisEntry({ month: selectedMonth, data: result })
       const desc =
         result.engine === "ai"
-          ? `AI 分析 · ${result.model || "已配置模型"}`
+          ? i18n.tpl("AI 分析 · {0}", result.model || i18n.t("已配置模型"))
           : result.engine === "mixed"
-            ? "部分批次走了本地规则补位"
-            : "本地规则引擎（未配置 AI Key）"
-      if (result.warning) toast.warning(`${monthLabel(selectedMonth)}分析完成`, { description: desc })
-      else toast.success(`${monthLabel(selectedMonth)}分析完成`, { description: desc })
+            ? i18n.t("部分批次走了本地规则补位")
+            : i18n.t("本地规则引擎（未配置 AI Key）")
+      if (result.warning) toast.warning(i18n.tpl("{0}分析完成", monthLabel(selectedMonth)), { description: desc })
+      else toast.success(i18n.tpl("{0}分析完成", monthLabel(selectedMonth)), { description: desc })
     } catch (err) {
-      toast.error("分析失败", {
+      toast.error(i18n.t("分析失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
     } finally {
@@ -443,9 +440,9 @@ export function CashFlow({
     try {
       await deleteMonthAnalysis(selectedMonth)
       setAnalysisEntry({ month: selectedMonth, data: null })
-      toast.success("分析结果已删除")
+      toast.success(i18n.t("分析结果已删除"))
     } catch (err) {
-      toast.error("删除失败", {
+      toast.error(i18n.t("删除失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
     }
@@ -487,39 +484,39 @@ export function CashFlow({
     [months, records]
   )
 
-  const scopeLabel = selectedMonth === "all" ? "全部月份" : monthLabel(selectedMonth)
+  const scopeLabel = selectedMonth === "all" ? i18n.t("全部月份") : monthLabel(selectedMonth)
 
   // 明细表正在被按日 / 按分类筛选时，把口径写在卡片描述里
   const scopeDesc = (() => {
     const parts = [
-      dayFilter ? `只看 ${dayFilter}` : null,
-      categoryFilter ? `只看分类「${categoryFilter}」` : null,
+      dayFilter ? i18n.tpl("只看 {0}", dayFilter) : null,
+      categoryFilter ? i18n.tpl("只看分类「{0}」", categoryFilter) : null,
     ].filter(Boolean)
     if (parts.length === 0) return ""
-    return `${parts.join(" · ")} · 按记录时间倒序，在上方图表里再点一次即可取消。`
+    return i18n.tpl("{0} · 按记录时间倒序，在上方图表里再点一次即可取消。", parts.join(" · "))
   })()
 
   const cards =
     selectedMonth === "all"
       ? [
           {
-            title: "累计流入",
+            title: i18n.t("累计流入"),
             value: <CNY value={totalStats.inflow} />,
-            description: `${records.length} 笔流水合计`,
+            description: i18n.tpl("{0} 笔流水合计", records.length),
             icon: ArrowDownRight,
             tone: "positive" as const,
           },
           {
-            title: "累计流出",
+            title: i18n.t("累计流出"),
             value: <CNY value={totalStats.outflow} />,
-            description: "自录入以来流出合计",
+            description: i18n.t("自录入以来流出合计"),
             icon: ArrowUpRight,
             tone: "negative" as const,
           },
           {
-            title: "累计净现金流",
+            title: i18n.t("累计净现金流"),
             value: <CNY value={totalStats.net} signed />,
-            description: totalStats.net >= 0 ? "整体盈余" : "整体缺口",
+            description: totalStats.net >= 0 ? i18n.t("整体盈余") : i18n.t("整体缺口"),
             icon: TrendingUp,
             tone: (totalStats.net >= 0 ? "positive" : "negative") as
               | "positive"
@@ -527,32 +524,32 @@ export function CashFlow({
             coloredValue: true,
           },
           {
-            title: "覆盖月份",
-            value: `${months.length} 个月`,
-            description: "选择单个月份可查看月度分析",
+            title: i18n.t("覆盖月份"),
+            value: i18n.tpl("{0} 个月", months.length),
+            description: i18n.t("选择单个月份可查看月度分析"),
             icon: TrendingUp,
             tone: "accent" as const,
           },
         ]
       : [
           {
-            title: `${scopeLabel}流入`,
+            title: i18n.tpl("{0}流入", scopeLabel),
             value: <CNY value={monthStats.inflow} />,
-            description: `当月 ${monthRecords.length} 笔流水`,
+            description: i18n.tpl("当月 {0} 笔流水", monthRecords.length),
             icon: ArrowDownRight,
             tone: "positive" as const,
           },
           {
-            title: `${scopeLabel}流出`,
+            title: i18n.tpl("{0}流出", scopeLabel),
             value: <CNY value={monthStats.outflow} />,
-            description: "所选月份流出合计",
+            description: i18n.t("所选月份流出合计"),
             icon: ArrowUpRight,
             tone: "negative" as const,
           },
           {
-            title: `${scopeLabel}净现金流`,
+            title: i18n.tpl("{0}净现金流", scopeLabel),
             value: <CNY value={monthStats.net} signed />,
-            description: monthStats.net >= 0 ? "当月盈余" : "当月缺口",
+            description: monthStats.net >= 0 ? i18n.t("当月盈余") : i18n.t("当月缺口"),
             icon: TrendingUp,
             tone: (monthStats.net >= 0 ? "positive" : "negative") as
               | "positive"
@@ -560,9 +557,9 @@ export function CashFlow({
             coloredValue: true,
           },
           {
-            title: "累计净现金流",
+            title: i18n.t("累计净现金流"),
             value: <CNY value={totalStats.net} signed />,
-            description: "自录入以来累计流入 − 流出",
+            description: i18n.t("自录入以来累计流入 − 流出"),
             icon: TrendingUp,
             tone: (totalStats.net >= 0 ? "accent" : "negative") as
               | "accent"
@@ -597,28 +594,28 @@ export function CashFlow({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">统计月份</span>
+          <span className="text-sm font-medium">{i18n.t("统计月份")}</span>
           <Button
             variant="outline"
             size="icon"
-            aria-label="上一月"
+            aria-label={i18n.t("上一月")}
             disabled={selectedMonth === "all" || monthIndex >= monthOptions.length - 1}
             onClick={() => shiftMonth(1)}
           >
             <ChevronLeft />
           </Button>
           <Select value={selectedMonth} onValueChange={handleMonthChange}>
-            <SelectTrigger className="w-40" aria-label="月份筛选">
-              <SelectValue placeholder="选择月份" />
+            <SelectTrigger className="w-40" aria-label={i18n.t("月份筛选")}>
+              <SelectValue placeholder={i18n.t("选择月份")} />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>月份</SelectLabel>
-                <SelectItem value="all">全部月份</SelectItem>
+                <SelectLabel>{i18n.t("月份")}</SelectLabel>
+                <SelectItem value="all">{i18n.t("全部月份")}</SelectItem>
                 {monthOptions.map((m) => (
                   <SelectItem key={m} value={m}>
                     {monthLabel(m)}
-                    {m === currentMonth() ? "（本月）" : ""}
+                    {m === currentMonth() ? i18n.t("（本月）") : ""}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -627,7 +624,7 @@ export function CashFlow({
           <Button
             variant="outline"
             size="icon"
-            aria-label="下一月"
+            aria-label={i18n.t("下一月")}
             disabled={selectedMonth === "all" || monthIndex <= 0}
             onClick={() => shiftMonth(-1)}
           >
@@ -636,9 +633,8 @@ export function CashFlow({
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-muted-foreground sm:inline">
-            选择单个月份可做必要性拆解与 AI 分析
-          </span>
-          <Badge variant="secondary">{monthRecords.length} 笔</Badge>
+            {i18n.t("选择单个月份可做必要性拆解与 AI 分析")}</span>
+          <Badge variant="secondary">{monthRecords.length} {i18n.t("笔")}</Badge>
           <AiConfigButton onClick={() => setSettingsOpen(true)} />
         </div>
       </div>
@@ -654,8 +650,8 @@ export function CashFlow({
       {selectedMonth === "all" ? (
         <EmptyState
           icon={Filter}
-          title="选择单个月份后生成分析"
-          description="月度分析按「必要 / 中等必要 / 非必要」拆解当月流出。把上方月份切到具体某个月（含进行中的当月）即可开始。"
+          title={i18n.t("选择单个月份后生成分析")}
+          description={i18n.t("月度分析按「必要 / 中等必要 / 非必要」拆解当月流出。把上方月份切到具体某个月（含进行中的当月）即可开始。")}
           className="rounded-xl border py-10"
         />
       ) : (
@@ -689,10 +685,10 @@ export function CashFlow({
       />
 
       <TableCard
-        title="现金流入 / 流出明细"
+        title={i18n.t("现金流入 / 流出明细")}
         description={
           scopeDesc ||
-          `按记录时间倒序（最近录入在最前），当前口径：${scopeLabel}。切换上方月份可单独看某个月。`
+          i18n.tpl("按记录时间倒序（最近录入在最前），当前口径：{0}。切换上方月份可单独看某个月。", scopeLabel)
         }
         icon={TrendingUp}
         actions={
@@ -701,15 +697,15 @@ export function CashFlow({
               value={typeFilter}
               onValueChange={(v) => setTypeFilter(v as "all" | CashFlowType)}
             >
-              <SelectTrigger className="w-28" aria-label="类型筛选">
-                <SelectValue placeholder="全部类型" />
+              <SelectTrigger className="w-28" aria-label={i18n.t("类型筛选")}>
+                <SelectValue placeholder={i18n.t("全部类型")} />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectLabel>类型</SelectLabel>
-                  <SelectItem value="all">全部类型</SelectItem>
-                  <SelectItem value="inflow">流入</SelectItem>
-                  <SelectItem value="outflow">流出</SelectItem>
+                  <SelectLabel>{i18n.t("类型")}</SelectLabel>
+                  <SelectItem value="all">{i18n.t("全部类型")}</SelectItem>
+                  <SelectItem value="inflow">{i18n.t("流入")}</SelectItem>
+                  <SelectItem value="outflow">{i18n.t("流出")}</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -718,8 +714,7 @@ export function CashFlow({
 
             <Button size="sm" onClick={openCreate}>
               <Plus data-icon="inline-start" />
-              录入收支
-            </Button>
+              {i18n.t("录入收支")}</Button>
           </>
         }
       >
@@ -727,13 +722,13 @@ export function CashFlow({
           {filtered.length === 0 ? (
             <EmptyState
               icon={Filter}
-              title="没有符合条件的记录"
+              title={i18n.t("没有符合条件的记录")}
               description={
                 records.length === 0
-                  ? "记下第一笔收入或支出，这里会显示逐笔流水。"
-                  : "试着切换筛选条件，或把月份切回「全部月份」查看全部记录。"
+                  ? i18n.t("记下第一笔收入或支出，这里会显示逐笔流水。")
+                  : i18n.t("试着切换筛选条件，或把月份切回「全部月份」查看全部记录。")
               }
-              actionLabel={records.length === 0 ? "录入收支" : undefined}
+              actionLabel={records.length === 0 ? i18n.t("录入收支") : undefined}
               onAction={records.length === 0 ? openCreate : undefined}
               className="py-12"
             />
@@ -742,19 +737,18 @@ export function CashFlow({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>日期</TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead>分类</TableHead>
-                    <TableHead className="text-right">金额</TableHead>
-                    <TableHead>备注</TableHead>
+                    <TableHead>{i18n.t("日期")}</TableHead>
+                    <TableHead>{i18n.t("类型")}</TableHead>
+                    <TableHead>{i18n.t("分类")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                    <TableHead>{i18n.t("备注")}</TableHead>
                     <TableHead
                       className="whitespace-nowrap"
-                      title="按记录时间倒序：最近录入的排最前"
+                      title={i18n.t("按记录时间倒序：最近录入的排最前")}
                     >
-                      记录时间 ↓
-                    </TableHead>
-                    {necessityMap.size > 0 ? <TableHead>必要性</TableHead> : null}
-                    <TableHead className="text-right">操作</TableHead>
+                      {i18n.t("记录时间 ↓")}</TableHead>
+                    {necessityMap.size > 0 ? <TableHead>{i18n.t("必要性")}</TableHead> : null}
+                    <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -775,7 +769,7 @@ export function CashFlow({
                             ) : (
                               <ArrowUpRight data-icon="inline-start" />
                             )}
-                            {isInflow ? "流入" : "流出"}
+                            {isInflow ? i18n.t("流入") : i18n.t("流出")}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-medium">{r.category}</TableCell>
@@ -802,7 +796,7 @@ export function CashFlow({
                           <RowActions>
                             <ActionButton
                               icon={Pencil}
-                              label="编辑这笔流水"
+                              label={i18n.t("编辑这笔流水")}
                               onClick={() => {
                                 setEditing(r)
                                 setDialogOpen(true)
@@ -810,15 +804,13 @@ export function CashFlow({
                             />
                             <ActionButton
                               icon={Trash2}
-                              label="删除这笔流水"
+                              label={i18n.t("删除这笔流水")}
                               destructive
                               onClick={() =>
                                 confirm({
-                                  title: `删除这笔 ${formatCNY(r.amount)} 的${
-                                    isInflow ? "流入" : "流出"
-                                  }记录？`,
-                                  description: "该操作不可撤销。",
-                                  confirmText: "删除",
+                                  title: i18n.tpl("删除这笔 {0} 的{1}记录？", formatCNY(r.amount), isInflow ? i18n.t("流入") : i18n.t("流出")),
+                                  description: i18n.t("该操作不可撤销。"),
+                                  confirmText: i18n.t("删除"),
                                   variant: "destructive",
                                   onConfirm: () => onDelete(r.id),
                                 })

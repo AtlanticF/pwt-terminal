@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 import { Cell, Label, Pie, PieChart, Sector } from "recharts"
 import type { PieSectorShapeProps } from "recharts/types/polar/Pie"
@@ -53,10 +54,6 @@ export interface CategorySlice {
   virtual?: boolean
 }
 
-const SIDE_LABEL: Record<CashFlowType, string> = {
-  inflow: "流入",
-  outflow: "流出",
-}
 
 export function CategoryBreakdownChart({
   records,
@@ -70,6 +67,10 @@ export function CategoryBreakdownChart({
   activeCategory: string | null
   onSelectCategory: (category: string | null) => void
 }) {
+const SIDE_LABEL: Record<CashFlowType, string> = {
+  inflow: i18n.t("流入"),
+  outflow: i18n.t("流出"),
+}
   const [side, setSide] = useState<CashFlowType>("outflow")
   const [focus, setFocus] = useState("")
 
@@ -89,7 +90,7 @@ export function CategoryBreakdownChart({
     if (sorted.length > MAX_SLICES) {
       const rest = sorted.slice(MAX_SLICES)
       head.push({
-        category: `其余 ${rest.length} 类`,
+        category: i18n.tpl("其余 {0} 类", rest.length),
         value: rest.reduce((sum, r) => sum + r.value, 0),
         count: rest.reduce((sum, r) => sum + r.count, 0),
       })
@@ -114,7 +115,7 @@ export function CategoryBreakdownChart({
   const focusSlice = focusIndex >= 0 ? slices[focusIndex] : undefined
 
   const chartConfig = useMemo<ChartConfig>(() => {
-    const config: ChartConfig = { value: { label: "金额" } }
+    const config: ChartConfig = { value: { label: i18n.t("金额") } }
     for (const slice of slices) {
       config[slice.category] = {
         label: slice.category,
@@ -145,11 +146,10 @@ export function CategoryBreakdownChart({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ChartPie aria-hidden className="size-4 text-muted-foreground" />
-          <span>分类拆分</span>
+          <span>{i18n.t("分类拆分")}</span>
         </CardTitle>
         <CardDescription>
-          {scopeLabel}内按{SIDE_LABEL[side]}分类占比。点右侧分类可把下方明细筛到该分类。
-        </CardDescription>
+          {scopeLabel}{i18n.t("内按")}{SIDE_LABEL[side]}{i18n.t("分类占比。点右侧分类可把下方明细筛到该分类。")}</CardDescription>
         <CardAction>
           <div className="flex rounded-md border p-0.5">
             {(["outflow", "inflow"] as CashFlowType[]).map((key) => (
@@ -178,8 +178,8 @@ export function CategoryBreakdownChart({
         {slices.length === 0 ? (
           <EmptyState
             icon={ChartPie}
-            title={`这个口径下没有${SIDE_LABEL[side]}记录`}
-            description={`切换到${side === "outflow" ? "流入" : "流出"}试试，或换个月份看看。`}
+            title={i18n.tpl("这个口径下没有{0}记录", SIDE_LABEL[side])}
+            description={i18n.tpl("切换到{0}试试，或换个月份看看。", side === "outflow" ? i18n.t("流入") : i18n.t("流出"))}
             className="py-8"
           />
         ) : (
@@ -256,8 +256,8 @@ export function CategoryBreakdownChart({
 
             <div className="flex w-full flex-col gap-1">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>分类 · {slices.length} 项</span>
-                <span>{SIDE_LABEL[side]}合计 <CNY value={total} /></span>
+                <span>{i18n.t("分类 ·")} {slices.length} {i18n.t("项")}</span>
+                <span>{SIDE_LABEL[side]}{i18n.t("合计")} <CNY value={total} /></span>
               </div>
               {slices.map((slice) => {
                 const active = slice.category === activeCategory
@@ -289,13 +289,11 @@ export function CategoryBreakdownChart({
                       {slice.category}
                       {active ? (
                         <Badge variant="secondary" className="ml-1.5">
-                          筛选中
-                        </Badge>
+                          {i18n.t("筛选中")}</Badge>
                       ) : null}
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {slice.count} 笔
-                    </span>
+                      {slice.count} {i18n.t("笔")}</span>
                     <span className="w-24 shrink-0 text-right tabular-nums">
                       <CNY value={slice.value} />
                     </span>

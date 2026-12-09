@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n"
+
 import {
   Activity,
   FileCheck,
@@ -111,4 +113,23 @@ export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items)
 export function getNavItem(value: ViewKey): NavItem {
   const found = NAV_ITEMS.find((item) => item.value === value)
   return found ?? NAV_ITEMS[0]
+}
+
+
+/** 渲染时翻译导航文案，保证切换语言后立即生效。 */
+export function localizedNavGroups(): NavGroup[] {
+  return NAV_GROUPS.map((group) => ({
+    ...group,
+    label: i18n.t(group.label),
+    items: group.items.map((item) => ({
+      ...item,
+      label: i18n.t(item.label),
+      hint: i18n.t(item.hint),
+    })),
+  }))
+}
+
+export function localizedNavItem(value: ViewKey): NavItem {
+  const item = getNavItem(value)
+  return { ...item, label: i18n.t(item.label), hint: i18n.t(item.hint) }
 }

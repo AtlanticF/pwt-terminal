@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 import { Activity } from "lucide-react"
 
@@ -27,27 +28,26 @@ export interface CashFlowMonth {
   net: number
 }
 
-const chartConfig = {
-  inflow: { label: "现金流入", color: "var(--color-chart-2)" },
-  outflow: { label: "现金流出", color: "var(--color-chart-5)" },
-  net: { label: "净现金流", color: "var(--color-chart-1)" },
-} satisfies ChartConfig
 
 export function CashFlowChart({ data }: { data: CashFlowMonth[] }) {
+const chartConfig = {
+  inflow: { label: i18n.t("现金流入"), color: "var(--color-chart-2)" },
+  outflow: { label: i18n.t("现金流出"), color: "var(--color-chart-5)" },
+  net: { label: i18n.t("净现金流"), color: "var(--color-chart-1)" },
+} satisfies ChartConfig
   return (
     <Card className="flex flex-col">
       <CardHeader>
-        <CardTitle>现金流趋势</CardTitle>
+        <CardTitle>{i18n.t("现金流趋势")}</CardTitle>
         <CardDescription>
-          近 {data.length} 个月流入 / 流出（柱）与净现金流（线），单位：元
-        </CardDescription>
+          {i18n.t("近")} {data.length} {i18n.t("个月流入 / 流出（柱）与净现金流（线），单位：元")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 items-center justify-center">
         {data.length === 0 ? (
           <EmptyState
             icon={Activity}
-            title="还没有现金流数据"
-            description="录入现金流入 / 流出后，这里会展示月度现金流趋势。"
+            title={i18n.t("还没有现金流数据")}
+            description={i18n.t("录入现金流入 / 流出后，这里会展示月度现金流趋势。")}
             className="py-10"
           />
         ) : (
@@ -70,10 +70,10 @@ export function CashFlowChart({ data }: { data: CashFlowMonth[] }) {
                 width={64}
                 tickFormatter={(value) =>
                   value >= 10000
-                    ? `${(value / 10000).toLocaleString("zh-CN", {
+                    ? i18n.tpl("{0}万", (value / 10000).toLocaleString("zh-CN", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
-                      })}万`
+                      }))
                     : value.toLocaleString("zh-CN", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,

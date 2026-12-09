@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 /**
  * 驾驶舱数据聚合层 —— 100% 由真实账目派生，不含任何占位数据。
  * 所有金额守恒：资金来源合计 === 资金去向合计。
@@ -141,7 +142,7 @@ export function buildFlowTopology(
       value: s.value,
       kind: "source",
       color: GREEN,
-      hint: "资金流入",
+      hint: i18n.t("资金流入"),
     })
     links.push({
       id: `${id}->pool`,
@@ -153,7 +154,7 @@ export function buildFlowTopology(
     })
   }
   if (srcRows.others > 0) {
-    const label = `其余 ${srcRows.othersCount} 类流入`
+    const label = i18n.tpl("其余 {0} 类流入", srcRows.othersCount)
     const id = `src:${label}`
     nodes.push({ id, label, value: srcRows.others, kind: "source", color: GREEN })
     links.push({ id: `${id}->pool`, from: id, to: "pool", value: srcRows.others, color: GREEN, label })
@@ -161,11 +162,11 @@ export function buildFlowTopology(
   if (gap > 0) {
     nodes.push({
       id: "src:账户结余支取",
-      label: "账户结余支取",
+      label: i18n.t("账户结余支取"),
       value: gap,
       kind: "source",
       color: AMBER,
-      hint: "本期支出超出流入，动用存量",
+      hint: i18n.t("本期支出超出流入，动用存量"),
     })
     links.push({
       id: "src:账户结余支取->pool",
@@ -173,24 +174,24 @@ export function buildFlowTopology(
       to: "pool",
       value: gap,
       color: AMBER,
-      label: "账户结余支取",
+      label: i18n.t("账户结余支取"),
     })
   }
 
   // 中：资金池
   nodes.push({
     id: "pool",
-    label: "本月可支配",
+    label: i18n.t("本月可支配"),
     value: total,
     kind: "pool",
     color: BRAND,
-    hint: "流入 + 存量支取",
+    hint: i18n.t("流入 + 存量支取"),
   })
 
   // 右：支出去向
   const targets = [...dstRows.rows]
   if (dstRows.others > 0) {
-    targets.push({ label: `其余 ${dstRows.othersCount} 类`, value: dstRows.others })
+    targets.push({ label: i18n.tpl("其余 {0} 类", dstRows.othersCount), value: dstRows.others })
   }
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i]
@@ -202,7 +203,7 @@ export function buildFlowTopology(
       value: t.value,
       kind: "target",
       color: isMajor ? RED : i < 3 ? AMBER : "var(--text-secondary)",
-      hint: "资金流出",
+      hint: i18n.t("资金流出"),
     })
     links.push({
       id: `pool->${id}`,

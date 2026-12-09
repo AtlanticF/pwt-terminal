@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -12,7 +13,6 @@ import {
 import { useTheme } from "next-themes"
 
 import { BrandMark } from "@/components/brand-mark"
-import { OnboardingPanel } from "@/components/onboarding-panel"
 
 import {
   Collapsible,
@@ -43,8 +43,9 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { NAV_GROUPS, type ViewKey } from "@/config/navigation"
-import type { OnboardingStep } from "@/lib/onboarding"
+import { localizedNavGroups, type ViewKey } from "@/config/navigation"
+import { useLocalServerContext } from "@/hooks/useLocalServer"
+import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 export interface AppSidebarProps {
@@ -58,8 +59,6 @@ export interface AppSidebarProps {
   onQuickAdd?: (view: ViewKey) => void
   onImport?: () => void
   onExport?: () => void
-  /** 新手引导步骤（由真实数据派生），渲染为侧栏「上手进度」清单 */
-  onboardingSteps?: OnboardingStep[]
   /** 重新打开欢迎页 */
   onReopenWelcome?: () => void
 }
@@ -72,10 +71,10 @@ export function AppSidebar({
   onQuickAdd,
   onImport,
   onExport,
-  onboardingSteps,
   onReopenWelcome,
 }: AppSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const { dataDir } = useLocalServerContext()
   // 移动端是抽屉式侧栏：选中导航后应自动收起，避免遮挡页面内容。
   function handleSelect(view: ViewKey) {
     onViewChange(view)
@@ -107,7 +106,7 @@ export function AppSidebar({
 
       {/* —— 导航区：可折叠分组 + 菜单项（徽标 / 快捷操作）—— */}
       <SidebarContent>
-        {NAV_GROUPS.map((group) => (
+        {localizedNavGroups().map((group) => (
           <Collapsible
             key={group.label}
             defaultOpen
@@ -140,8 +139,8 @@ export function AppSidebar({
                               <span
                                 role="button"
                                 tabIndex={0}
-                                aria-label={`新增${item.label}`}
-                                title={`新增${item.label}`}
+                                aria-label={i18n.t("新增") + item.label}
+                                title={i18n.t("新增") + item.label}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   onQuickAdd(item.value)
@@ -170,8 +169,8 @@ export function AppSidebar({
                                   ? "bg-destructive text-white group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-2 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
                                   : undefined
                               }
-                              title={alert ? `有 ${badge} 项对账待处理` : undefined}
-                              aria-label={alert ? `有 ${badge} 项对账待处理` : undefined}
+                              title={alert ? `${i18n.t("有")} ${badge} ${i18n.t("项对账待处理")}` : undefined}
+                              aria-label={alert ? `${i18n.t("有")} ${badge} ${i18n.t("项对账待处理")}` : undefined}
                             >
                               {badge}
                             </SidebarMenuBadge>
@@ -185,16 +184,6 @@ export function AppSidebar({
             </SidebarGroup>
           </Collapsible>
         ))}
-
-        {/* —— 上手进度：由真实数据派生，点步骤直达对应模块 —— */}
-        {onboardingSteps && onboardingSteps.length > 0 ? (
-          <SidebarGroup>
-            <OnboardingPanel
-              steps={onboardingSteps}
-              onNavigate={handleSelect}
-            />
-          </SidebarGroup>
-        ) : null}
       </SidebarContent>
 
       {/* —— 底部区：官方 nav-user 组合（数据状态 + 快捷菜单）—— */}
@@ -211,9 +200,9 @@ export function AppSidebar({
                     <Database aria-hidden className="size-4" />
                   </div>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">本地数据</span>
-                    <span className="text-muted-foreground truncate text-xs">
-                      server/data/db.json
+                    <span className="truncate font-medium">{i18n.t("本地数据")}</span>
+                    <span className="text-muted-foreground truncate text-xs" title={dataDir}>
+                      {dataDir || "~/.pwt-terminal"}
                     </span>
                   </div>
                   <ChevronsUpDown aria-hidden className="ml-auto size-4" />
@@ -228,10 +217,9 @@ export function AppSidebar({
                   <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                     <Database aria-hidden className="size-4" />
                     <div className="grid flex-1 leading-tight">
-                      <span className="truncate font-medium">本地数据</span>
-                      <span className="text-muted-foreground truncate text-xs">
-                        数据仅存于本机 db.json
-                      </span>
+                      <span className="truncate font-medium">{i18n.t("本地数据")}</span>
+                      <span className="text-muted-foreground text-xs break-all">
+                        {dataDir ? `${dataDir}/db.json` : "~/.pwt-terminal/db.json"}</span>
                     </div>
                   </div>
                 </DropdownMenuLabel>
@@ -239,20 +227,18 @@ export function AppSidebar({
                 <DropdownMenuGroup>
                   <DropdownMenuItem onSelect={onImport}>
                     <Upload aria-hidden />
-                    导入账单
-                  </DropdownMenuItem>
+                    {i18n.t("导入账单")}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={onExport}>
                     <Download aria-hidden />
-                    导出备份
-                  </DropdownMenuItem>
+                    {i18n.t("导出备份")}</DropdownMenuItem>
                   {onReopenWelcome ? (
                     <DropdownMenuItem onSelect={onReopenWelcome}>
                       <RotateCcw aria-hidden />
-                      重新查看引导
-                    </DropdownMenuItem>
+                      {i18n.t("重新查看引导")}</DropdownMenuItem>
                   ) : null}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                <LanguageMenuItems />
                 <ThemeMenuItems />
               </DropdownMenuContent>
             </DropdownMenu>
@@ -265,6 +251,23 @@ export function AppSidebar({
   )
 }
 
+/** 底部菜单里的语言切换（与顶栏按钮同源） */
+function LanguageMenuItems() {
+  const { locale, setLocale } = useI18n()
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuItem onSelect={() => setLocale("zh")}>
+        {i18n.t("中文")}{locale === "zh" ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setLocale("en")}>
+        English
+        {locale === "en" ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
+      </DropdownMenuItem>
+    </DropdownMenuGroup>
+  )
+}
+
 /** 底部菜单里的外观切换（跟随 next-themes，与顶部按钮同源） */
 function ThemeMenuItems() {
   const { resolvedTheme, setTheme } = useTheme()
@@ -274,13 +277,11 @@ function ThemeMenuItems() {
     <DropdownMenuGroup>
       <DropdownMenuItem onSelect={() => setTheme("light")}>
         <Sun aria-hidden />
-        浅色主题
-        {!isDark ? <span className="ml-auto text-xs">当前</span> : null}
+        {i18n.t("浅色主题")}{!isDark ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => setTheme("dark")}>
         <Moon aria-hidden />
-        深色主题
-        {isDark ? <span className="ml-auto text-xs">当前</span> : null}
+        {i18n.t("深色主题")}{isDark ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
     </DropdownMenuGroup>
   )

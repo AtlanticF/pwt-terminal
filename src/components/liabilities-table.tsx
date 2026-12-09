@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Pencil, Plus, Scale, Trash2 } from "lucide-react"
 
 import { ActionButton, RowActions } from "@/components/action-button"
@@ -35,10 +36,10 @@ export function LiabilitiesTable({
 
   return (
     <TableCard
-      title="负债记录"
+      title={i18n.t("负债记录")}
       description={
         <>
-          共 {liabilities.length} 笔负债，合计 <CNY value={total} />
+          {i18n.t("共")} {liabilities.length} {i18n.t("笔负债，合计")} <CNY value={total} />
         </>
       }
       icon={Scale}
@@ -46,8 +47,7 @@ export function LiabilitiesTable({
         onCreate ? (
           <Button size="sm" variant="outline" onClick={onCreate}>
             <Plus data-icon="inline-start" />
-            录入负债
-          </Button>
+            {i18n.t("录入负债")}</Button>
         ) : null
       }
     >
@@ -55,9 +55,9 @@ export function LiabilitiesTable({
         {liabilities.length === 0 ? (
           <EmptyState
             icon={Scale}
-            title="还没有负债记录"
-            description="房贷、消费贷、信用卡等都可以录入，用于计算净资产与资产负债率。"
-            actionLabel={onCreate ? "录入负债" : undefined}
+            title={i18n.t("还没有负债记录")}
+            description={i18n.t("房贷、消费贷、信用卡等都可以录入，用于计算净资产与资产负债率。")}
+            actionLabel={onCreate ? i18n.t("录入负债") : undefined}
             onAction={onCreate}
             className="py-12"
           />
@@ -66,13 +66,13 @@ export function LiabilitiesTable({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>名称</TableHead>
-                  <TableHead>类别</TableHead>
-                  <TableHead className="text-right">金额</TableHead>
-                  <TableHead className="text-right">折合人民币</TableHead>
-                  <TableHead>日期</TableHead>
-                  <TableHead className="min-w-40">备注</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{i18n.t("名称")}</TableHead>
+                  <TableHead>{i18n.t("类别")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("折合人民币")}</TableHead>
+                  <TableHead>{i18n.t("日期")}</TableHead>
+                  <TableHead className="min-w-40">{i18n.t("备注")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -103,18 +103,18 @@ export function LiabilitiesTable({
                       <RowActions>
                         <ActionButton
                           icon={Pencil}
-                          label={`编辑 ${l.name}`}
+                          label={i18n.tpl("编辑 {0}", l.name)}
                           onClick={() => onEdit(l)}
                         />
                         <ActionButton
                           icon={Trash2}
-                          label={`删除 ${l.name}`}
+                          label={i18n.tpl("删除 {0}", l.name)}
                           destructive
                           onClick={() =>
                             confirm({
-                              title: `删除「${l.name}」？`,
-                              description: "该操作不可撤销。",
-                              confirmText: "删除",
+                              title: i18n.tpl("删除「{0}」？", l.name),
+                              description: i18n.t("该操作不可撤销。"),
+                              confirmText: i18n.t("删除"),
                               variant: "destructive",
                               onConfirm: () => onDelete(l.id),
                             })

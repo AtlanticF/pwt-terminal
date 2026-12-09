@@ -316,3 +316,13 @@
     outline-offset: 2px;
   }
 }
+
+/* 启动 loading：扫描进度条 + 阶段呼吸 */
+@keyframes pwt-scan {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(420%); }
+}
+@keyframes pwt-phase {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState, type ReactNode } from "react"
 import {
   AlertTriangle,
@@ -61,14 +62,18 @@ import type {
 } from "@/data/types"
 import { formatCNY } from "@/lib/format"
 
-const DEBT_CATEGORIES = [
-  "银行贷款",
-  "消费金融",
-  "网贷",
-  "信用卡",
-  "民间借贷",
-  "其他",
+function getDebtCategories() {
+  return [
+  i18n.t("银行贷款"),
+  i18n.t("消费金融"),
+  i18n.t("网贷"),
+  i18n.t("信用卡"),
+  i18n.t("民间借贷"),
+  i18n.t("其他"),
 ]
+}
+
+
 
 function today() {
   return new Date().toISOString().slice(0, 10)
@@ -144,16 +149,15 @@ function FamilyPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>登记家庭流出</DialogTitle>
+          <DialogTitle>{i18n.t("登记家庭流出")}</DialogTitle>
           <DialogDescription>
-            代偿家庭债务会形成「家庭应收债权」；家庭日常支持仅统计现金流出。
-          </DialogDescription>
+            {i18n.t("代偿家庭债务会形成「家庭应收债权」；家庭日常支持仅统计现金流出。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="fp-month">月份</FieldLabel>
+              <FieldLabel htmlFor="fp-month">{i18n.t("月份")}</FieldLabel>
               <Input
                 id="fp-month"
                 type="month"
@@ -162,14 +166,14 @@ function FamilyPaymentDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="fp-date">支出日期</FieldLabel>
+              <FieldLabel htmlFor="fp-date">{i18n.t("支出日期")}</FieldLabel>
               <DatePicker id="fp-date" value={date} onChange={setDate} />
             </Field>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="fp-kind">类型</FieldLabel>
+              <FieldLabel htmlFor="fp-kind">{i18n.t("类型")}</FieldLabel>
               <Select
                 value={kind}
                 onValueChange={(v) => setKind(v as FamilyPaymentKind)}
@@ -179,15 +183,15 @@ function FamilyPaymentDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>流出类型</SelectLabel>
-                    <SelectItem value="代偿家庭债务">代偿家庭债务</SelectItem>
-                    <SelectItem value="家庭日常支持">家庭日常支持</SelectItem>
+                    <SelectLabel>{i18n.t("流出类型")}</SelectLabel>
+                    <SelectItem value={i18n.t("代偿家庭债务")}>{i18n.t("代偿家庭债务")}</SelectItem>
+                    <SelectItem value={i18n.t("家庭日常支持")}>{i18n.t("家庭日常支持")}</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
             </Field>
             <Field data-invalid={amountInvalid}>
-              <FieldLabel htmlFor="fp-amount">金额（元）</FieldLabel>
+              <FieldLabel htmlFor="fp-amount">{i18n.t("金额（元）")}</FieldLabel>
               <Input
                 id="fp-amount"
                 type="number"
@@ -197,25 +201,25 @@ function FamilyPaymentDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 className="tabular-nums"
               />
-              {amountInvalid ? <FieldError>金额需大于 0</FieldError> : null}
+              {amountInvalid ? <FieldError>{i18n.t("金额需大于 0")}</FieldError> : null}
             </Field>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="fp-creditor">债权人（可选）</FieldLabel>
+            <FieldLabel htmlFor="fp-creditor">{i18n.t("债权人（可选）")}</FieldLabel>
             <Input
               id="fp-creditor"
-              placeholder="如：某银行 / 某网贷平台（代偿的对象）"
+              placeholder={i18n.t("如：某银行 / 某网贷平台（代偿的对象）")}
               value={creditor}
               onChange={(e) => setCreditor(e.target.value)}
             />
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="fp-note">备注</FieldLabel>
+            <FieldLabel htmlFor="fp-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="fp-note"
-              placeholder="如：代还 8 月分期"
+              placeholder={i18n.t("如：代还 8 月分期")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -224,9 +228,8 @@ function FamilyPaymentDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -247,7 +250,7 @@ function FamilyDebtDialog({
   const [sourcePerson, setSourcePerson] = useState("")
   const [relationship, setRelationship] = useState("")
   const [creditor, setCreditor] = useState("")
-  const [category, setCategory] = useState("银行贷款")
+  const [category, setCategory] = useState(i18n.t("银行贷款"))
   const [principal, setPrincipal] = useState("")
   const [paid, setPaid] = useState("")
   const [monthlyPayment, setMonthlyPayment] = useState("3000")
@@ -265,7 +268,7 @@ function FamilyDebtDialog({
       setSourcePerson(editing?.sourcePerson ?? "")
       setRelationship(editing?.relationship ?? "")
       setCreditor(editing?.creditor ?? "")
-      setCategory(editing?.category ?? "银行贷款")
+      setCategory(editing?.category ?? i18n.t("银行贷款"))
       setPrincipal(editing ? String(editing.principal) : "")
       setPaid(editing ? String(editing.paid) : "0")
       setMonthlyPayment(editing ? String(editing.monthlyPayment) : "3000")
@@ -313,68 +316,65 @@ function FamilyDebtDialog({
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "编辑" : "新增"}家庭债务档案
-          </DialogTitle>
+            {editing ? i18n.t("编辑") : i18n.t("新增")}{i18n.t("家庭债务档案")}</DialogTitle>
           <DialogDescription>
-            登记一笔由你代还的家庭债务：来源人及其与你的亲属关系、债权人、本金与每月代还金额。
-            建议把所有能想到的债务都录一遍。
-          </DialogDescription>
+            {i18n.t("登记一笔由你代还的家庭债务：来源人及其与你的亲属关系、债权人、本金与每月代还金额。\n            建议把所有能想到的债务都录一遍。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={sourceInvalid}>
-              <FieldLabel htmlFor="md-source">债务来源人</FieldLabel>
+              <FieldLabel htmlFor="md-source">{i18n.t("债务来源人")}</FieldLabel>
               <Input
                 id="md-source"
-                placeholder="如：这笔债务原本属于谁"
+                placeholder={i18n.t("如：这笔债务原本属于谁")}
                 value={sourcePerson}
                 aria-invalid={sourceInvalid}
                 onChange={(e) => setSourcePerson(e.target.value)}
               />
               {sourceInvalid ? (
-                <FieldError>请填写债务来源人</FieldError>
+                <FieldError>{i18n.t("请填写债务来源人")}</FieldError>
               ) : null}
             </Field>
             <Field data-invalid={relationshipInvalid}>
-              <FieldLabel htmlFor="md-relationship">债务来源人亲属关系</FieldLabel>
+              <FieldLabel htmlFor="md-relationship">{i18n.t("债务来源人亲属关系")}</FieldLabel>
               <Input
                 id="md-relationship"
-                placeholder="如：父亲 / 配偶 / 兄弟姐妹 / 朋友"
+                placeholder={i18n.t("如：父亲 / 配偶 / 兄弟姐妹 / 朋友")}
                 value={relationship}
                 aria-invalid={relationshipInvalid}
                 onChange={(e) => setRelationship(e.target.value)}
               />
               {relationshipInvalid ? (
-                <FieldError>请填写亲属关系</FieldError>
+                <FieldError>{i18n.t("请填写亲属关系")}</FieldError>
               ) : null}
             </Field>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={creditorInvalid}>
-              <FieldLabel htmlFor="md-creditor">债权人</FieldLabel>
+              <FieldLabel htmlFor="md-creditor">{i18n.t("债权人")}</FieldLabel>
               <Input
                 id="md-creditor"
-                placeholder="如：招行 / 蚂蚁借呗 / 张某某"
+                placeholder={i18n.t("如：招行 / 蚂蚁借呗 / 张某某")}
                 value={creditor}
                 aria-invalid={creditorInvalid}
                 onChange={(e) => setCreditor(e.target.value)}
               />
               {creditorInvalid ? (
-                <FieldError>请填写债权人</FieldError>
+                <FieldError>{i18n.t("请填写债权人")}</FieldError>
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="md-category">债务类别</FieldLabel>
+              <FieldLabel htmlFor="md-category">{i18n.t("债务类别")}</FieldLabel>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger id="md-category" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>债务类别</SelectLabel>
-                    {DEBT_CATEGORIES.map((c) => (
+                    <SelectLabel>{i18n.t("债务类别")}</SelectLabel>
+                    {getDebtCategories().map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
                       </SelectItem>
@@ -387,7 +387,7 @@ function FamilyDebtDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={principalInvalid}>
-              <FieldLabel htmlFor="md-principal">初始债务本金（元）</FieldLabel>
+              <FieldLabel htmlFor="md-principal">{i18n.t("初始债务本金（元）")}</FieldLabel>
               <Input
                 id="md-principal"
                 type="number"
@@ -398,11 +398,11 @@ function FamilyDebtDialog({
                 className="tabular-nums"
               />
               {principalInvalid ? (
-                <FieldError>本金需大于 0</FieldError>
+                <FieldError>{i18n.t("本金需大于 0")}</FieldError>
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="md-paid">已偿还（元）</FieldLabel>
+              <FieldLabel htmlFor="md-paid">{i18n.t("已偿还（元）")}</FieldLabel>
               <Input
                 id="md-paid"
                 type="number"
@@ -416,7 +416,7 @@ function FamilyDebtDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={monthlyInvalid}>
-              <FieldLabel htmlFor="md-monthly">每月代还金额（元）</FieldLabel>
+              <FieldLabel htmlFor="md-monthly">{i18n.t("每月代还金额（元）")}</FieldLabel>
               <Input
                 id="md-monthly"
                 type="number"
@@ -426,22 +426,22 @@ function FamilyDebtDialog({
                 onChange={(e) => setMonthlyPayment(e.target.value)}
                 className="tabular-nums"
               />
-              <FieldDescription>用于推算「预计还清月」</FieldDescription>
+              <FieldDescription>{i18n.t("用于推算「预计还清月」")}</FieldDescription>
               {monthlyInvalid ? (
-                <FieldError>月供需大于 0</FieldError>
+                <FieldError>{i18n.t("月供需大于 0")}</FieldError>
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="md-start">开始偿还日期</FieldLabel>
+              <FieldLabel htmlFor="md-start">{i18n.t("开始偿还日期")}</FieldLabel>
               <DatePicker id="md-start" value={startDate} onChange={setStartDate} />
             </Field>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="md-note">备注</FieldLabel>
+            <FieldLabel htmlFor="md-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="md-note"
-              placeholder="如：本金 5 万、24 期等额本息"
+              placeholder={i18n.t("如：本金 5 万、24 期等额本息")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -450,9 +450,8 @@ function FamilyDebtDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
+            {i18n.t("取消")}</Button>
+          <Button onClick={handleSubmit}>{i18n.t("保存")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -506,7 +505,7 @@ export function FamilyRisk({
   const stats = useMemo(() => {
     const total = payments.reduce((s, p) => s + p.amount, 0)
     const compensated = payments
-      .filter((p) => p.kind === "代偿家庭债务")
+      .filter((p) => p.kind === i18n.t("代偿家庭债务"))
       .reduce((s, p) => s + p.amount, 0)
     const months = new Set(payments.map((p) => p.month))
     const monthlyAvg = months.size > 0 ? total / months.size : 0
@@ -522,14 +521,14 @@ export function FamilyRisk({
         let monthsLeft = "—"
         if (d.monthlyPayment > 0) {
           const m = Math.ceil(remaining / d.monthlyPayment)
-          monthsLeft = m > 0 ? `${m} 个月` : "即将还清"
+          monthsLeft = m > 0 ? i18n.tpl("{0} 个月", m) : i18n.t("即将还清")
         }
         let clearMonth = "—"
         if (d.monthlyPayment > 0 && remaining > 0 && d.startDate) {
           const m = Math.ceil(remaining / d.monthlyPayment)
           clearMonth = addMonths(d.startDate.slice(0, 7), m)
         } else if (remaining === 0) {
-          clearMonth = "已结清"
+          clearMonth = i18n.t("已结清")
         }
         const progress = d.principal > 0 ? (d.paid / d.principal) * 100 : 0
         return { ...d, remaining, monthsLeft, clearMonth, progress }
@@ -565,46 +564,46 @@ export function FamilyRisk({
 
   const cards = [
     {
-      title: "累计家庭流出",
+      title: i18n.t("累计家庭流出"),
       value: <CNY value={stats.total} />,
       description: (
         <>
-          {payments.length} 笔 · 月均 <CNY value={stats.monthlyAvg} />
+          {payments.length} {i18n.t("笔 · 月均")} <CNY value={stats.monthlyAvg} />
         </>
       ),
       icon: HandCoins,
       tone: "negative" as const,
     },
     {
-      title: "家庭应收债权（账面）",
+      title: i18n.t("家庭应收债权（账面）"),
       value: <CNY value={stats.compensated} />,
-      description: "代偿家庭债务累计 · 回款依赖来源人未来收入",
+      description: i18n.t("代偿家庭债务累计 · 回款依赖来源人未来收入"),
       icon: HeartHandshake,
       tone: "warning" as const,
     },
     {
-      title: "最近月流出",
+      title: i18n.t("最近月流出"),
       value: stats.latest ? <CNY value={stats.latest.amount} /> : "—",
       description: stats.latest
         ? `${stats.latest.month} · ${stats.latest.kind}`
-        : "暂无记录",
+        : i18n.t("暂无记录"),
       icon: AlertTriangle,
       tone: "warning" as const,
     },
     {
-      title: "家庭债务总剩余",
+      title: i18n.t("家庭债务总剩余"),
       value:
         familyDebts.length > 0 ? <CNY value={debtSummary.totalRemaining} /> : "—",
       description:
         familyDebts.length > 0
           ? (
               <>
-                本金 <CNY value={debtSummary.totalPrincipal} /> · 已还{" "}
-                <CNY value={debtSummary.totalPaid} /> · 月供{" "}
+                {i18n.t("本金")} <CNY value={debtSummary.totalPrincipal} /> {i18n.t("· 已还")}{" "}
+                <CNY value={debtSummary.totalPaid} /> {i18n.t("· 月供")}{" "}
                 <CNY value={debtSummary.totalMonthly} />
               </>
             )
-          : "尚未登记债务档案",
+          : i18n.t("尚未登记债务档案"),
       icon: Scale,
       tone: "negative" as const,
       coloredValue: true,
@@ -637,23 +636,22 @@ export function FamilyRisk({
 
       {/* 家庭债务档案 */}
       <TableCard
-        title="家庭债务档案"
-        description="逐笔登记由你代还的家庭债务（不在你名下），记录来源人与亲属关系。系统会按每月代还金额自动算「预计还清月」和「整体进度」。"
+        title={i18n.t("家庭债务档案")}
+        description={i18n.t("逐笔登记由你代还的家庭债务（不在你名下），记录来源人与亲属关系。系统会按每月代还金额自动算「预计还清月」和「整体进度」。")}
         icon={AlertTriangle}
         actions={
           <Button size="sm" variant="outline" onClick={handleNewDebt}>
             <Plus data-icon="inline-start" />
-            新增债务
-          </Button>
+            {i18n.t("新增债务")}</Button>
         }
       >
         <CardContent>
           {debtRows.length === 0 ? (
             <EmptyState
               icon={Scale}
-              title="还没有登记债务档案"
-              description="点击「新增债务」把每笔由你代还的家庭债务都录一遍，这是估算「还要代还多久」的基础。"
-              actionLabel="新增债务"
+              title={i18n.t("还没有登记债务档案")}
+              description={i18n.t("点击「新增债务」把每笔由你代还的家庭债务都录一遍，这是估算「还要代还多久」的基础。")}
+              actionLabel={i18n.t("新增债务")}
               onAction={handleNewDebt}
               className="py-12"
             />
@@ -661,22 +659,22 @@ export function FamilyRisk({
             <div className="flex flex-col gap-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <SummaryTile
-                  label="债务本金合计"
+                  label={i18n.t("债务本金合计")}
                   value={<CNY value={debtSummary.totalPrincipal} />}
                   className="text-base font-semibold tabular-nums"
                 />
                 <SummaryTile
-                  label="已偿还"
+                  label={i18n.t("已偿还")}
                   value={<CNY value={debtSummary.totalPaid} />}
                   className="text-base font-semibold tabular-nums text-chart-2"
                 />
                 <SummaryTile
-                  label="剩余本金"
+                  label={i18n.t("剩余本金")}
                   value={<CNY value={debtSummary.totalRemaining} />}
                   className="text-base font-semibold tabular-nums text-destructive"
                 />
                 <SummaryTile
-                  label="按当前节奏预计还清"
+                  label={i18n.t("按当前节奏预计还清")}
                   value={debtSummary.finalMonth}
                   className="text-base font-semibold tabular-nums"
                 />
@@ -686,16 +684,16 @@ export function FamilyRisk({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>债务来源人</TableHead>
-                      <TableHead>债权人</TableHead>
-                      <TableHead>类别</TableHead>
-                      <TableHead className="text-right">本金</TableHead>
-                      <TableHead className="text-right">已还</TableHead>
-                      <TableHead className="text-right">剩余</TableHead>
-                      <TableHead className="text-right">月供</TableHead>
-                      <TableHead>预计还清</TableHead>
-                      <TableHead>进度</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
+                      <TableHead>{i18n.t("债务来源人")}</TableHead>
+                      <TableHead>{i18n.t("债权人")}</TableHead>
+                      <TableHead>{i18n.t("类别")}</TableHead>
+                      <TableHead className="text-right">{i18n.t("本金")}</TableHead>
+                      <TableHead className="text-right">{i18n.t("已还")}</TableHead>
+                      <TableHead className="text-right">{i18n.t("剩余")}</TableHead>
+                      <TableHead className="text-right">{i18n.t("月供")}</TableHead>
+                      <TableHead>{i18n.t("预计还清")}</TableHead>
+                      <TableHead>{i18n.t("进度")}</TableHead>
+                      <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -704,7 +702,7 @@ export function FamilyRisk({
                         <TableCell className="font-medium">
                           <div>{d.sourcePerson || "—"}</div>
                           <div className="text-[11px] font-normal text-muted-foreground">
-                            {d.relationship || "关系未填"}
+                            {d.relationship || i18n.t("关系未填")}
                           </div>
                         </TableCell>
                         <TableCell className="font-medium">
@@ -730,7 +728,7 @@ export function FamilyRisk({
                           <div className="flex items-center gap-2">
                             <Progress
                               value={Math.min(100, d.progress)}
-                              aria-label={`${d.creditor} 还款进度`}
+                              aria-label={i18n.tpl("{0} 还款进度", d.creditor)}
                               className="w-16"
                             />
                             <span className="text-xs tabular-nums text-muted-foreground">
@@ -742,18 +740,18 @@ export function FamilyRisk({
                           <RowActions>
                             <ActionButton
                               icon={Pencil}
-                              label={`编辑 ${d.creditor}`}
+                              label={i18n.tpl("编辑 {0}", d.creditor)}
                               onClick={() => handleEditDebt(d)}
                             />
                             <ActionButton
                               icon={Trash2}
-                              label={`删除 ${d.creditor}`}
+                              label={i18n.tpl("删除 {0}", d.creditor)}
                               destructive
                               onClick={() =>
                                 confirm({
-                                  title: `删除「${d.creditor}」的债务档案？`,
-                                  description: "该操作不可撤销。",
-                                  confirmText: "删除",
+                                  title: i18n.tpl("删除「{0}」的债务档案？", d.creditor),
+                                  description: i18n.t("该操作不可撤销。"),
+                                  confirmText: i18n.t("删除"),
                                   variant: "destructive",
                                   onConfirm: () => onDeleteDebt(d.id),
                                 })
@@ -773,23 +771,22 @@ export function FamilyRisk({
 
       {/* 家庭流出明细 */}
       <TableCard
-        title="家庭流出明细"
-        description="逐笔登记每月家庭现金流出与代偿家庭债务，形成附表留档。"
+        title={i18n.t("家庭流出明细")}
+        description={i18n.t("逐笔登记每月家庭现金流出与代偿家庭债务，形成附表留档。")}
         icon={HandCoins}
         actions={
           <Button size="sm" onClick={() => setPayDialogOpen(true)}>
             <Plus data-icon="inline-start" />
-            登记流出
-          </Button>
+            {i18n.t("登记流出")}</Button>
         }
       >
         <CardContent>
           {sortedPayments.length === 0 ? (
             <EmptyState
               icon={HandCoins}
-              title="还没有记录"
-              description="登记第一笔家庭流出后，这里会按月份倒序列出明细。"
-              actionLabel="登记流出"
+              title={i18n.t("还没有记录")}
+              description={i18n.t("登记第一笔家庭流出后，这里会按月份倒序列出明细。")}
+              actionLabel={i18n.t("登记流出")}
               onAction={() => setPayDialogOpen(true)}
               className="py-12"
             />
@@ -798,13 +795,13 @@ export function FamilyRisk({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>月份</TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead className="text-right">金额</TableHead>
-                    <TableHead>债权人</TableHead>
-                    <TableHead>日期</TableHead>
-                    <TableHead>备注</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
+                    <TableHead>{i18n.t("月份")}</TableHead>
+                    <TableHead>{i18n.t("类型")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                    <TableHead>{i18n.t("债权人")}</TableHead>
+                    <TableHead>{i18n.t("日期")}</TableHead>
+                    <TableHead>{i18n.t("备注")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -814,7 +811,7 @@ export function FamilyRisk({
                       <TableCell>
                         <Badge
                           variant={
-                            p.kind === "代偿家庭债务" ? "destructive" : "secondary"
+                            p.kind === i18n.t("代偿家庭债务") ? "destructive" : "secondary"
                           }
                         >
                           {p.kind}
@@ -836,13 +833,13 @@ export function FamilyRisk({
                         <RowActions>
                           <ActionButton
                             icon={Trash2}
-                            label={`删除 ${p.month} 的记录`}
+                            label={i18n.tpl("删除 {0} 的记录", p.month)}
                             destructive
                             onClick={() =>
                               confirm({
-                                title: `删除 ${p.month} 的「${p.kind} ${formatCNY(p.amount)}」记录？`,
-                                description: "该操作不可撤销。",
-                                confirmText: "删除",
+                                title: i18n.tpl("删除 {0} 的「{1} {2}」记录？", p.month, p.kind, formatCNY(p.amount)),
+                                description: i18n.t("该操作不可撤销。"),
+                                confirmText: i18n.t("删除"),
                                 variant: "destructive",
                                 onConfirm: () => onDelete(p.id),
                               })

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts"
 
 import {
@@ -23,21 +24,20 @@ export interface RiskBucket {
   fill: string
 }
 
-const chartConfig = {
-  amount: { label: "金额" },
-  低: { label: "低风险", color: "var(--color-chart-1)" },
-  中: { label: "中风险", color: "var(--color-chart-3)" },
-  高: { label: "高风险", color: "var(--color-chart-5)" },
-} satisfies ChartConfig
 
 export function RiskChart({ data }: { data: RiskBucket[] }) {
+const chartConfig = {
+  amount: { label: i18n.t("金额") },
+  低: { label: i18n.t("低风险"), color: "var(--color-chart-1)" },
+  中: { label: i18n.t("中风险"), color: "var(--color-chart-3)" },
+  高: { label: i18n.t("高风险"), color: "var(--color-chart-5)" },
+} satisfies ChartConfig
   return (
     <Card className="flex flex-col">
       <CardHeader>
-        <CardTitle>风险分层</CardTitle>
+        <CardTitle>{i18n.t("风险分层")}</CardTitle>
         <CardDescription>
-          按账户风险字段聚合。数字越靠右（红色），代表价格波动 / 本金损失风险越高。
-        </CardDescription>
+          {i18n.t("按账户风险字段聚合。数字越靠右（红色），代表价格波动 / 本金损失风险越高。")}</CardDescription>
       </CardHeader>
       <CardContent className="flex-1">
         <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
@@ -52,7 +52,7 @@ export function RiskChart({ data }: { data: RiskBucket[] }) {
               tickLine={false}
               axisLine={false}
               tickFormatter={(v) =>
-                v >= 10000 ? `${Math.round(v / 10000)}万` : `${v}`
+                v >= 10000 ? i18n.tpl("{0}万", Math.round(v / 10000)) : `${v}`
               }
             />
             <YAxis
@@ -69,10 +69,9 @@ export function RiskChart({ data }: { data: RiskBucket[] }) {
                   hideLabel
                   formatter={(value, _name, item) => (
                     <div className="flex flex-col gap-1">
-                      <div className="font-medium">{item.payload.level} 风险</div>
+                      <div className="font-medium">{item.payload.level} {i18n.t("风险")}</div>
                       <div className="text-muted-foreground">
-                        {item.payload.count} 个账户
-                      </div>
+                        {item.payload.count} {i18n.t("个账户")}</div>
                       <div className="font-mono tabular-nums">
                         <CNY value={Number(value)} />
                       </div>

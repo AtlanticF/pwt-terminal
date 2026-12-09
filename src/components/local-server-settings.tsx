@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useState } from "react"
 import { Check, Copy, Database, PlugZap, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
@@ -33,29 +34,27 @@ export function LocalServerStatusBadge() {
           variant="outline"
           size="sm"
           className="h-8 gap-1.5 px-2 text-[10px]"
-          aria-label="本地服务设置"
+          aria-label={i18n.t("本地服务设置")}
         >
           <span className={`size-1.5 rounded-full ${dotTone}`} aria-hidden />
-          {status === "connected" ? "引擎已连接" : "引擎未连接"}
+          {status === "connected" ? i18n.t("引擎已连接") : i18n.t("引擎未连接")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <PlugZap className="size-4" aria-hidden /> 本地服务设置
-          </DialogTitle>
+            <PlugZap className="size-4" aria-hidden /> {i18n.t("本地服务设置")}</DialogTitle>
           <DialogDescription>
-            数据只留在你本机。云端页面仅负责展示，账本与 AI 密钥不会上传。
-          </DialogDescription>
+            {i18n.t("数据只留在你本机。云端页面仅负责展示，账本与 AI 密钥不会上传。")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <span className="eyebrow !text-[0.55rem]">DATA DIRECTORY / 数据目录</span>
+            <span className="eyebrow !text-[0.55rem]">{i18n.t("DATA DIRECTORY / 数据目录")}</span>
             <div className="flex items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
               <Database className="size-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
               <code className="amt min-w-0 flex-1 break-all text-[11px] text-[var(--text-primary)]">
-                {dataDir || "尚未获取（等待引擎连接）"}
+                {dataDir || i18n.t("尚未获取（等待引擎连接）")}
               </code>
               <Button
                 variant="ghost"
@@ -65,21 +64,19 @@ export function LocalServerStatusBadge() {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(dataDir)
-                    toast.success("数据目录已复制")
+                    toast.success(i18n.t("数据目录已复制"))
                   } catch {
-                    toast.error("复制失败，请手动选择文本")
+                    toast.error(i18n.t("复制失败，请手动选择文本"))
                   }
                 }}
               >
-                <Copy aria-hidden /> 复制
-              </Button>
+                <Copy aria-hidden /> {i18n.t("复制")}</Button>
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
             <label htmlFor="pwt-settings-base" className="eyebrow !text-[0.55rem]">
-              LOCAL API / 本地服务地址
-            </label>
+              {i18n.t("LOCAL API / 本地服务地址")}</label>
             <div className="flex gap-2">
               <Input
                 id="pwt-settings-base"
@@ -92,16 +89,15 @@ export function LocalServerStatusBadge() {
                 size="sm"
                 onClick={() => {
                   setBase(draft)
-                  toast.success("地址已保存", { description: draft })
+                  toast.success(i18n.t("地址已保存"), { description: draft })
                 }}
               >
-                <Check aria-hidden /> 保存
-              </Button>
-              <Button variant="outline" size="sm" onClick={retry} aria-label="重新探测">
+                <Check aria-hidden /> {i18n.t("保存")}</Button>
+              <Button variant="outline" size="sm" onClick={retry} aria-label={i18n.t("重新探测")}>
                 <RefreshCw aria-hidden />
               </Button>
             </div>
-            <span className="text-[10px] text-[var(--text-muted)]">当前生效：{apiBase}</span>
+            <span className="text-[10px] text-[var(--text-muted)]">{i18n.t("当前生效：")}{apiBase}</span>
           </div>
         </div>
       </DialogContent>

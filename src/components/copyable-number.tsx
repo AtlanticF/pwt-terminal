@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Copy } from "lucide-react"
@@ -32,8 +33,8 @@ async function writeClipboard(text: string): Promise<boolean> {
 
 async function copyText(text: string, label: string) {
   const ok = await writeClipboard(text)
-  if (ok) toast.success(`已复制${label}`, { description: text })
-  else toast.error("复制失败")
+  if (ok) toast.success(i18n.tpl("已复制{0}", label), { description: text })
+  else toast.error(i18n.t("复制失败"))
 }
 
 export function CopyableNumber({
@@ -173,7 +174,7 @@ export function AmountCopyLayer() {
         variant="ghost"
         size="xs"
         className="font-mono tabular-nums"
-        onClick={() => copyText(grouped, "带千分位")}
+        onClick={() => copyText(grouped, i18n.t("带千分位"))}
       >
         <Copy />
         {grouped}
@@ -183,7 +184,7 @@ export function AmountCopyLayer() {
         variant="ghost"
         size="xs"
         className="font-mono tabular-nums"
-        onClick={() => copyText(raw, "纯数字")}
+        onClick={() => copyText(raw, i18n.t("纯数字"))}
       >
         <Copy />
         {raw}

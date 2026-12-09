@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import type { ReactNode } from "react"
 import {
   HandCoins,
@@ -51,41 +52,40 @@ export function OverviewCards({
 
   const stats: StatItem[] = [
     {
-      title: "总资产",
+      title: i18n.t("总资产"),
       value: <CNY value={totalAssets} />,
-      description: "最近一次扎账的账户资产 + 应收债权",
+      description: i18n.t("最近一次扎账的账户资产 + 应收债权"),
       icon: Landmark,
       tone: "accent",
     },
     {
-      title: "总负债",
+      title: i18n.t("总负债"),
       value: <CNY value={totalLiabilities} />,
-      description: "房贷、消费贷、信用卡等",
+      description: i18n.t("房贷、消费贷、信用卡等"),
       icon: Scale,
       tone: "negative",
     },
     {
-      title: "净资产（账面）",
+      title: i18n.t("净资产（账面）"),
       value: <CNY value={netAssets} />,
       description: (
         <>
-          总资产 − 总负债 · 含债权账面 <CNY value={receivablesBook} />
+          {i18n.t("总资产 − 总负债 · 含债权账面")} <CNY value={receivablesBook} />
         </>
       ),
       icon: PiggyBank,
       tone: "accent",
     },
     {
-      title: "审慎净资产",
+      title: i18n.t("审慎净资产"),
       value: <CNY value={prudentNetAssets} />,
       description: (
         <>
-          家庭债务按 <CNY value={familyEstimate} />、朋友按 <CNY value={friendEstimate} />{" "}
-          可回收
-          {riskGap > 0 ? (
+          {i18n.t("家庭债务按")} <CNY value={familyEstimate} />{i18n.t("、朋友按")} <CNY value={friendEstimate} />{" "}
+          {i18n.t("可回收")}{riskGap > 0 ? (
             <>
               {" "}
-              · 风险敞口 <CNY value={riskGap} />
+              {i18n.t("· 风险敞口")} <CNY value={riskGap} />
             </>
           ) : null}
         </>
@@ -94,21 +94,20 @@ export function OverviewCards({
       tone: "positive",
     },
     {
-      title: "资产负债率",
+      title: i18n.t("资产负债率"),
       value: <CopyablePercent value={debtRatio} />,
-      description: "负债 / 资产，越低越健康",
+      description: i18n.t("负债 / 资产，越低越健康"),
       icon: TrendingUp,
       tone: debtRatio > 50 ? "negative" : "neutral",
       coloredValue: debtRatio > 50,
     },
     {
-      title: "应收债权（账面）",
+      title: i18n.t("应收债权（账面）"),
       value: <CNY value={receivablesBook} />,
       description: (
         <>
-          家庭债务 <CNY value={familyReceivable} /> · 朋友 <CNY value={friendBalance} />
-          ，勿视为随时可用现金
-        </>
+          {i18n.t("家庭债务")} <CNY value={familyReceivable} /> {i18n.t("· 朋友")} <CNY value={friendBalance} />
+          {i18n.t("，勿视为随时可用现金")}</>
       ),
       icon: HandCoins,
       tone: "warning",

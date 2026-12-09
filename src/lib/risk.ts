@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n"
+
 // 风险分析 — 纯计算层（组件文件不导出工具函数，避免 react-refresh 报警）
 
 import type { AssetAccount } from "@/data/types"
@@ -90,7 +92,7 @@ export function computeRiskWarnings(
       id: "low-cash",
       danger: true,
       title: "风险警示",
-      text: `高流动性资产仅占 ${cashAvailablePct.toFixed(1)}%（应急资金建议 ≥15%）。`,
+      text: i18n.tpl("高流动性资产仅占 {0}%（应急资金建议 ≥15%）。", cashAvailablePct.toFixed(1)),
     })
   }
   if (highRiskPct > HIGH_RISK_WARN_THRESHOLD) {
@@ -98,7 +100,7 @@ export function computeRiskWarnings(
       id: "high-risk",
       danger: true,
       title: "风险警示",
-      text: `高风险敞口占 ${highRiskPct.toFixed(1)}%（含应收债权），超过 ${HIGH_RISK_WARN_THRESHOLD}% 警戒线。`,
+      text: i18n.tpl("高风险敞口占 {0}%（含应收债权），超过 {1}% 警戒线。", highRiskPct.toFixed(1), HIGH_RISK_WARN_THRESHOLD),
     })
   }
   for (const r of concentration) {
@@ -107,7 +109,7 @@ export function computeRiskWarnings(
         id: `conc-${r.name}`,
         danger: false,
         title: "集中度提示",
-        text: `「${r.name}」单账户占比 ${r.pct.toFixed(1)}%，集中度过高。`,
+        text: i18n.tpl("「{0}」单账户占比 {1}%，集中度过高。", r.name, r.pct.toFixed(1)),
       })
     }
   }

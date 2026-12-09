@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react"
 
@@ -127,23 +128,21 @@ function AccountTxnDialog({
   }
 
   const accountLabel =
-    kind === "transfer" ? "转出账户" : kind === "income" ? "入账账户" : "支出账户"
+    kind === "transfer" ? i18n.t("转出账户") : kind === "income" ? i18n.t("入账账户") : i18n.t("支出账户")
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>{editing ? "编辑账户收支" : "记一笔账户收支"}</DialogTitle>
+          <DialogTitle>{editing ? i18n.t("编辑账户收支") : i18n.t("记一笔账户收支")}</DialogTitle>
           <DialogDescription>
-            针对某个资产账户记收入、支出，或在两个账户之间转账。例如从支付宝余额宝转入
-            1800 到基金账户。流水只做记录，不会改写扎账快照。
-          </DialogDescription>
+            {i18n.t("针对某个资产账户记收入、支出，或在两个账户之间转账。例如从支付宝余额宝转入\n            1800 到基金账户。流水只做记录，不会改写扎账快照。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="at-kind">类型</FieldLabel>
+              <FieldLabel htmlFor="at-kind">{i18n.t("类型")}</FieldLabel>
               <Select
                 value={kind}
                 onValueChange={(v) => setKind(v as AccountTxnKind)}
@@ -153,7 +152,7 @@ function AccountTxnDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>类型</SelectLabel>
+                    <SelectLabel>{i18n.t("类型")}</SelectLabel>
                     {KINDS.map((k) => (
                       <SelectItem key={k} value={k}>
                         {accountTxnKindLabel[k]}
@@ -168,11 +167,11 @@ function AccountTxnDialog({
               <FieldLabel htmlFor="at-account">{accountLabel}</FieldLabel>
               <Select value={accountId} onValueChange={setAccountId}>
                 <SelectTrigger id="at-account" className="w-full">
-                  <SelectValue placeholder="选择账户" />
+                  <SelectValue placeholder={i18n.t("选择账户")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>资产账户</SelectLabel>
+                    <SelectLabel>{i18n.t("资产账户")}</SelectLabel>
                     {accounts.map((a) => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.name}
@@ -181,20 +180,20 @@ function AccountTxnDialog({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              {accountInvalid ? <FieldError>请选择账户</FieldError> : null}
+              {accountInvalid ? <FieldError>{i18n.t("请选择账户")}</FieldError> : null}
             </Field>
           </div>
 
           {kind === "transfer" ? (
             <Field data-invalid={counterInvalid}>
-              <FieldLabel htmlFor="at-counter">转入账户</FieldLabel>
+              <FieldLabel htmlFor="at-counter">{i18n.t("转入账户")}</FieldLabel>
               <Select value={counterAccountId} onValueChange={setCounterAccountId}>
                 <SelectTrigger id="at-counter" className="w-full">
-                  <SelectValue placeholder="选择转入账户" />
+                  <SelectValue placeholder={i18n.t("选择转入账户")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectLabel>资产账户</SelectLabel>
+                    <SelectLabel>{i18n.t("资产账户")}</SelectLabel>
                     {accounts
                       .filter((a) => a.id !== accountId)
                       .map((a) => (
@@ -206,14 +205,14 @@ function AccountTxnDialog({
                 </SelectContent>
               </Select>
               {counterInvalid ? (
-                <FieldError>请选择另一个账户</FieldError>
+                <FieldError>{i18n.t("请选择另一个账户")}</FieldError>
               ) : null}
             </Field>
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={amountInvalid}>
-              <FieldLabel htmlFor="at-amount">金额（元）</FieldLabel>
+              <FieldLabel htmlFor="at-amount">{i18n.t("金额（元）")}</FieldLabel>
               <Input
                 id="at-amount"
                 type="number"
@@ -224,20 +223,20 @@ function AccountTxnDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 className="tabular-nums"
               />
-              {amountInvalid ? <FieldError>金额需大于 0</FieldError> : null}
+              {amountInvalid ? <FieldError>{i18n.t("金额需大于 0")}</FieldError> : null}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="at-date">日期</FieldLabel>
+              <FieldLabel htmlFor="at-date">{i18n.t("日期")}</FieldLabel>
               <DatePicker id="at-date" value={date} onChange={setDate} />
             </Field>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="at-note">备注</FieldLabel>
+            <FieldLabel htmlFor="at-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="at-note"
-              placeholder="如：余额宝转入基金"
+              placeholder={i18n.t("如：余额宝转入基金")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -246,10 +245,9 @@ function AccountTxnDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {i18n.t("取消")}</Button>
           <Button onClick={handleSubmit} disabled={accounts.length === 0}>
-            {editing ? "保存修改" : "保存"}
+            {editing ? i18n.t("保存修改") : i18n.t("保存")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -288,7 +286,7 @@ export function AccountLedger({
 
   const names = useMemo(() => {
     const map = new Map(accounts.map((a) => [a.id, a.name]))
-    return (id: string) => map.get(id) ?? "已删除账户"
+    return (id: string) => map.get(id) ?? i18n.t("已删除账户")
   }, [accounts])
 
   const sorted = useMemo(
@@ -312,23 +310,22 @@ export function AccountLedger({
   return (
     <>
       <TableCard
-        title="账户收支"
-        description="按资产账户记收入、支出，或账户之间的转账。不改写扎账快照。"
+        title={i18n.t("账户收支")}
+        description={i18n.t("按资产账户记收入、支出，或账户之间的转账。不改写扎账快照。")}
         icon={ArrowLeftRight}
         actions={
           <Button size="sm" onClick={openCreate} disabled={accounts.length === 0}>
             <Plus data-icon="inline-start" />
-            记一笔
-          </Button>
+            {i18n.t("记一笔")}</Button>
         }
       >
         <CardContent>
           {sorted.length === 0 ? (
             <EmptyState
               icon={ArrowLeftRight}
-              title="还没有账户收支"
-              description="例如：从支付宝余额宝转入 1800 到基金账户。期末余额仍在月度扎账里更新。"
-              actionLabel={accounts.length > 0 ? "记一笔" : undefined}
+              title={i18n.t("还没有账户收支")}
+              description={i18n.t("例如：从支付宝余额宝转入 1800 到基金账户。期末余额仍在月度扎账里更新。")}
+              actionLabel={accounts.length > 0 ? i18n.t("记一笔") : undefined}
               onAction={accounts.length > 0 ? openCreate : undefined}
               className="py-12"
             />
@@ -337,12 +334,12 @@ export function AccountLedger({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>日期</TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead>账户</TableHead>
-                    <TableHead className="text-right">金额</TableHead>
-                    <TableHead>备注</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
+                    <TableHead>{i18n.t("日期")}</TableHead>
+                    <TableHead>{i18n.t("类型")}</TableHead>
+                    <TableHead>{i18n.t("账户")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                    <TableHead>{i18n.t("备注")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -381,7 +378,7 @@ export function AccountLedger({
                         <RowActions>
                           <ActionButton
                             icon={Pencil}
-                            label="编辑这笔收支"
+                            label={i18n.t("编辑这笔收支")}
                             onClick={() => {
                               setPresetAccountId(undefined)
                               setEditing(r)
@@ -390,13 +387,13 @@ export function AccountLedger({
                           />
                           <ActionButton
                             icon={Trash2}
-                            label="删除这笔收支"
+                            label={i18n.t("删除这笔收支")}
                             destructive
                             onClick={() =>
                               confirm({
-                                title: "删除这笔账户收支？",
+                                title: i18n.t("删除这笔账户收支？"),
                                 description: `${r.date} · ${describe(r)} · ${formatCNY(r.amount)}`,
-                                confirmText: "删除",
+                                confirmText: i18n.t("删除"),
                                 variant: "destructive",
                                 onConfirm: () => onDelete(r.id),
                               })

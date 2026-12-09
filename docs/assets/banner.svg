@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="PWT Private Wealth Terminal banner">
+  <title>PWT · Private Wealth Terminal</title>
+  <desc>Local-first personal wealth terminal — animated banner</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090A0F"/>
+      <stop offset="55%" stop-color="#0E1118"/>
+      <stop offset="100%" stop-color="#090A0F"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2F5F9"/>
+      <stop offset="100%" stop-color="#8B95A7"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4ADE80" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#4ADE80" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#4ADE80" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1B2230" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="clip"><rect x="0" y="0" width="1200" height="300" rx="0"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="1200" height="300" fill="url(#bg)"/>
+    <rect width="1200" height="300" fill="url(#grid)" opacity="0.5"/>
+
+    <!-- ambient glow behind brand -->
+    <circle cx="272" cy="150" r="118" fill="#4ADE80" opacity="0.055" filter="url(#glow)">
+      <animate attributeName="opacity" values="0.035;0.075;0.035" dur="6s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- animated scan line -->
+    <rect x="0" y="0" width="2" height="300" fill="url(#fade)" opacity="0.35">
+      <animate attributeName="x" values="-40;1240" dur="9s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- brand mark: geometric P -->
+    <g transform="translate(150 74)">
+      <rect x="0" y="0" width="152" height="152" rx="8" fill="#0E1118" stroke="#253040" stroke-width="1.5"/>
+      <!-- vertical stem -->
+      <rect x="36" y="28" width="13" height="100" fill="url(#brand)"/>
+      <!-- top bar -->
+      <rect x="49" y="28" width="50" height="13" fill="url(#brand)"/>
+      <!-- bowl -->
+      <path d="M49 41 H83 C109 41 109 85 83 85 H49 Z" fill="none" stroke="url(#brand)" stroke-width="13" stroke-linejoin="miter"/>
+      <!-- animated green cursor -->
+      <rect x="99" y="94" width="9" height="34" fill="url(#green)" filter="url(#glow)">
+        <animate attributeName="opacity" values="1;0.15;1" dur="1.4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- title -->
+    <g transform="translate(348 118)">
+      <text x="0" y="0" fill="#F2F5F9" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="46" font-weight="700" letter-spacing="-1.5">PWT<tspan fill="#4ADE80">.</tspan>TERMINAL</text>
+      <text x="2" y="32" fill="#6E7A8D" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" letter-spacing="4.6">PRIVATE WEALTH TERMINAL</text>
+    </g>
+
+    <!-- status line -->
+    <g transform="translate(350 184)">
+      <circle cx="5" cy="5" r="5" fill="#4ADE80" filter="url(#glow)">
+        <animate attributeName="r" values="4;6;4" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="20" y="10" fill="#8B95A7" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" letter-spacing="1.2">LOCAL-FIRST  /  ZERO-RUNTIME-DEPENDENCY  /  PRIVATE BY DESIGN</text>
+    </g>
+
+    <!-- animated chart on the right -->
+    <g transform="translate(830 78)">
+      <line x1="0" y1="122" x2="344" y2="122" stroke="#253040" stroke-width="1"/>
+      <g fill="#4ADE80" opacity="0.75">
+        <rect x="8"   y="82" width="16" height="40"><animate attributeName="height" values="40;58;34;40" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="82;64;88;82" dur="4s" repeatCount="indefinite"/></rect>
+        <rect x="42"  y="62" width="16" height="60"><animate attributeName="height" values="60;38;70;60" dur="4.6s" repeatCount="indefinite"/><animate attributeName="y" values="62;84;52;62" dur="4.6s" repeatCount="indefinite"/></rect>
+        <rect x="76"  y="94" width="16" height="28"><animate attributeName="height" values="28;46;22;28" dur="3.8s" repeatCount="indefinite"/><animate attributeName="y" values="94;76;100;94" dur="3.8s" repeatCount="indefinite"/></rect>
+        <rect x="110" y="50" width="16" height="72"><animate attributeName="height" values="72;52;84;72" dur="5.2s" repeatCount="indefinite"/><animate attributeName="y" values="50;70;38;50" dur="5.2s" repeatCount="indefinite"/></rect>
+        <rect x="144" y="72" width="16" height="50"><animate attributeName="height" values="50;68;42;50" dur="4.4s" repeatCount="indefinite"/><animate attributeName="y" values="72;54;80;72" dur="4.4s" repeatCount="indefinite"/></rect>
+        <rect x="178" y="34" width="16" height="88"><animate attributeName="height" values="88;62;96;88" dur="5.6s" repeatCount="indefinite"/><animate attributeName="y" values="34;60;26;34" dur="5.6s" repeatCount="indefinite"/></rect>
+        <rect x="212" y="86" width="16" height="36"><animate attributeName="height" values="36;56;30;36" dur="4.1s" repeatCount="indefinite"/><animate attributeName="y" values="86;66;92;86" dur="4.1s" repeatCount="indefinite"/></rect>
+        <rect x="246" y="58" width="16" height="64"><animate attributeName="height" values="64;44;78;64" dur="4.9s" repeatCount="indefinite"/><animate attributeName="y" values="58;78;44;58" dur="4.9s" repeatCount="indefinite"/></rect>
+        <rect x="280" y="44" width="16" height="78"><animate attributeName="height" values="78;94;58;78" dur="5.4s" repeatCount="indefinite"/><animate attributeName="y" values="44;28;64;44" dur="5.4s" repeatCount="indefinite"/></rect>
+        <rect x="314" y="24" width="16" height="98"><animate attributeName="height" values="98;72;108;98" dur="6s" repeatCount="indefinite"/><animate attributeName="y" values="24;50;14;24" dur="6s" repeatCount="indefinite"/></rect>
+      </g>
+      <!-- rising net worth line -->
+      <polyline points="8,104 60,88 112,96 164,66 216,72 268,40 320,22" fill="none" stroke="#F2F5F9" stroke-width="2" stroke-opacity="0.75" stroke-dasharray="420" stroke-dashoffset="420">
+        <animate attributeName="stroke-dashoffset" values="420;0;0" keyTimes="0;0.55;1" dur="7s" repeatCount="indefinite"/>
+      </polyline>
+      <circle cx="320" cy="22" r="3.5" fill="#F2F5F9">
+        <animate attributeName="opacity" values="0;1" dur="7s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- bottom hairline -->
+    <line x1="0" y1="299" x2="1200" y2="299" stroke="#1B2230" stroke-width="1"/>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 // 家庭风险 — 纯计算层（组件文件不导出工具函数，避免 react-refresh 报警）
 // 页头警示 icon 与页面内容共用同一份派生结果。
 
+import { i18n } from "@/i18n"
 import type { FamilyDebt, FamilyPayment } from "@/data/types"
 import { formatCNY } from "@/lib/format"
 import type { RiskWarning } from "@/lib/risk"
@@ -34,7 +35,7 @@ export function computeFamilyRiskWarnings(
       id: "family-debt-payoff",
       danger: false,
       title: "还款节奏",
-      text: `剩余本金 ${formatCNY(remaining)}，按当前月供 ${formatCNY(monthly)} 计算，预计还需 ${months} 个月还清。`,
+      text: i18n.tpl("剩余本金 {0}，按当前月供 {1} 计算，预计还需 {2} 个月还清。", formatCNY(remaining), formatCNY(monthly), months),
     })
   }
   if (compensated > 0) {
@@ -42,7 +43,7 @@ export function computeFamilyRiskWarnings(
       id: "family-receivable",
       danger: false,
       title: "应收债权",
-      text: `累计代偿 ${formatCNY(compensated)} 形成家庭应收债权，回款依赖来源人未来收入，勿视为随时可用现金。`,
+      text: i18n.tpl("累计代偿 {0} 形成家庭应收债权，回款依赖来源人未来收入，勿视为随时可用现金。", formatCNY(compensated)),
     })
   }
   if (incomplete > 0) {
@@ -50,7 +51,7 @@ export function computeFamilyRiskWarnings(
       id: "family-debt-incomplete",
       danger: false,
       title: "档案待完善",
-      text: `${incomplete} 笔债务未填写来源人或亲属关系，建议补全以评估回款确定性。`,
+      text: i18n.tpl("{0} 笔债务未填写来源人或亲属关系，建议补全以评估回款确定性。", incomplete),
     })
   }
   return warnings

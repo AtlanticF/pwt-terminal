@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo } from "react"
 import {
   Banknote,
@@ -64,7 +65,7 @@ export function RiskAnalysis({
       map.低.amount += receivablesBook
       map.低.count += 1
     }
-    return (["高", "中", "低"] as Liquidity[]).map((lv) => ({
+    return ([i18n.t("高"), i18n.t("中"), i18n.t("低")] as Liquidity[]).map((lv) => ({
       level: lv,
       amount: map[lv].amount,
       count: map[lv].count,
@@ -88,7 +89,7 @@ export function RiskAnalysis({
       map.高.amount += receivablesBook
       map.高.count += 1
     }
-    return (["低", "中", "高"] as RiskLevel[]).map((lv) => ({
+    return ([i18n.t("低"), i18n.t("中"), i18n.t("高")] as RiskLevel[]).map((lv) => ({
       level: lv,
       amount: map[lv].amount,
       count: map[lv].count,
@@ -103,12 +104,12 @@ export function RiskAnalysis({
   )
 
   const highLiquidAmount =
-    liquidityBuckets.find((b) => b.level === "高")?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === i18n.t("高"))?.amount ?? 0
   const midLiquidAmount =
-    liquidityBuckets.find((b) => b.level === "中")?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === i18n.t("中"))?.amount ?? 0
   const lowLiquidAmount =
-    liquidityBuckets.find((b) => b.level === "低")?.amount ?? 0
-  const highRiskAmount = riskBuckets.find((b) => b.level === "高")?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === i18n.t("低"))?.amount ?? 0
+  const highRiskAmount = riskBuckets.find((b) => b.level === i18n.t("高"))?.amount ?? 0
 
   const cashAvailablePct =
     totalAssets > 0 ? (highLiquidAmount / totalAssets) * 100 : 0
@@ -116,12 +117,11 @@ export function RiskAnalysis({
 
   const statCards = [
     {
-      title: "高流动性 · 可随时动用",
+      title: i18n.t("高流动性 · 可随时动用"),
       value: <CNY value={highLiquidAmount} />,
       description: (
         <>
-          占比 <CopyablePercent value={cashAvailablePct} /> · 真正能立刻花的钱
-        </>
+          {i18n.t("占比")} <CopyablePercent value={cashAvailablePct} /> {i18n.t("· 真正能立刻花的钱")}</>
       ),
       icon: Banknote,
       tone: "accent" as const,
@@ -129,35 +129,33 @@ export function RiskAnalysis({
       footer: (
         <Progress
           value={Math.min(100, cashAvailablePct)}
-          aria-label="高流动性占比"
+          aria-label={i18n.t("高流动性占比")}
         />
       ),
     },
     {
-      title: "中流动性 · 短期可变现",
+      title: i18n.t("中流动性 · 短期可变现"),
       value: <CNY value={midLiquidAmount} />,
-      description: "基金 / 股票等 1-3 个交易日可卖出到账",
+      description: i18n.t("基金 / 股票等 1-3 个交易日可卖出到账"),
       icon: Coins,
       tone: "neutral" as const,
     },
     {
-      title: "低流动性 · 含应收债权",
+      title: i18n.t("低流动性 · 含应收债权"),
       value: <CNY value={lowLiquidAmount} />,
       description: (
         <>
-          含应收债权 <CNY value={receivablesBook} />，勿视为可用现金
-        </>
+          {i18n.t("含应收债权")} <CNY value={receivablesBook} />{i18n.t("，勿视为可用现金")}</>
       ),
       icon: Droplets,
       tone: "warning" as const,
     },
     {
-      title: "高风险敞口",
+      title: i18n.t("高风险敞口"),
       value: <CNY value={highRiskAmount} />,
       description: (
         <>
-          占比 <CopyablePercent value={highRiskPct} /> · 含应收债权
-        </>
+          {i18n.t("占比")} <CopyablePercent value={highRiskPct} /> {i18n.t("· 含应收债权")}</>
       ),
       icon: ShieldAlert,
       tone: "negative" as const,
@@ -165,7 +163,7 @@ export function RiskAnalysis({
       footer: (
         <Progress
           value={Math.min(100, highRiskPct)}
-          aria-label="高风险占比"
+          aria-label={i18n.t("高风险占比")}
           className="[&_[data-slot=progress-indicator]]:bg-destructive"
         />
       ),
@@ -186,16 +184,16 @@ export function RiskAnalysis({
       </div>
 
       <TableCard
-        title="资产集中度（Top 7）"
-        description={`单一账户占比超过 ${CONCENTRATION_WARN_THRESHOLD}% 会触发集中度警告。应收债权单独列出供参考。`}
+        title={i18n.t("资产集中度（Top 7）")}
+        description={i18n.tpl("单一账户占比超过 {0}% 会触发集中度警告。应收债权单独列出供参考。", CONCENTRATION_WARN_THRESHOLD)}
         icon={Gauge}
       >
         <CardContent>
           {concentration.length === 0 ? (
             <EmptyState
               icon={Gauge}
-              title="还没有数据"
-              description="录入资产账户后，这里会列出占比最高的前 7 项。"
+              title={i18n.t("还没有数据")}
+              description={i18n.t("录入资产账户后，这里会列出占比最高的前 7 项。")}
               className="py-12"
             />
           ) : (
@@ -203,26 +201,26 @@ export function RiskAnalysis({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>账户</TableHead>
-                    <TableHead>类别</TableHead>
-                    <TableHead>流动性</TableHead>
-                    <TableHead>风险</TableHead>
-                    <TableHead className="text-right">金额</TableHead>
-                    <TableHead>占比</TableHead>
+                    <TableHead>{i18n.t("账户")}</TableHead>
+                    <TableHead>{i18n.t("类别")}</TableHead>
+                    <TableHead>{i18n.t("流动性")}</TableHead>
+                    <TableHead>{i18n.t("风险")}</TableHead>
+                    <TableHead className="text-right">{i18n.t("金额")}</TableHead>
+                    <TableHead>{i18n.t("占比")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {concentration.map((r, idx) => {
                     const isConcentrated =
                       r.pct >= CONCENTRATION_WARN_THRESHOLD &&
-                      r.category !== "应收债权"
+                      r.category !== i18n.t("应收债权")
                     return (
                       <TableRow key={`${r.name}-${idx}`}>
                         <TableCell className="font-medium">
                           <span className="flex items-center gap-2">
                             {r.name}
                             {isConcentrated ? (
-                              <Badge variant="destructive">集中</Badge>
+                              <Badge variant="destructive">{i18n.t("集中")}</Badge>
                             ) : null}
                           </span>
                         </TableCell>
@@ -231,11 +229,10 @@ export function RiskAnalysis({
                         </TableCell>
                         <TableCell>
                           <Badge variant={LIQUIDITY_BADGE[r.liquidity]}>
-                            {r.liquidity}流动
-                          </Badge>
+                            {r.liquidity}{i18n.t("流动")}</Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={RISK_BADGE[r.risk]}>{r.risk}风险</Badge>
+                          <Badge variant={RISK_BADGE[r.risk]}>{r.risk}{i18n.t("风险")}</Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           <CNY value={r.amount} />
@@ -244,7 +241,7 @@ export function RiskAnalysis({
                           <div className="flex items-center gap-2">
                             <Progress
                               value={Math.min(100, r.pct)}
-                              aria-label={`${r.name} 占比`}
+                              aria-label={i18n.tpl("{0} 占比", r.name)}
                               className="w-24"
                             />
                             <span className="w-12 text-right text-xs tabular-nums text-muted-foreground">

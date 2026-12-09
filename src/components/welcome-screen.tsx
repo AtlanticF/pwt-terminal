@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useState } from "react"
 import { ArrowRight, Database, LockKeyhole, ShieldCheck } from "lucide-react"
 
@@ -53,54 +54,44 @@ export function WelcomeScreen({ steps, onEnter }: WelcomeScreenProps) {
 
           <div className="flex flex-col gap-4">
             <span className="eyebrow text-[var(--finance-inflow)]">
-              LOCAL-FIRST / 本地优先
-            </span>
+              {i18n.t("LOCAL-FIRST / 本地优先")}</span>
             <h1 className="text-[clamp(2.1rem,5vw,3.4rem)] leading-[1.06] font-extrabold tracking-[-0.045em]">
-              把财务，
-              <br />
-              装进一台
-              <span className="text-[var(--finance-inflow)]">终端</span>。
+              {i18n.t("把财务，")}<br />
+              {i18n.t("装进一台")}<span className="text-[var(--finance-inflow)]">{i18n.t("终端")}</span>。
             </h1>
             <p className="text-[var(--text-secondary)] max-w-[54ch] text-sm leading-relaxed">
-              PWT 是一台本地运行的私人财富终端：资产、现金流、月度扎账与对账在同一套账里闭环。
-              数据只写进你这台机器的{" "}
+              {i18n.t("PWT 是一台本地运行的私人财富终端：资产、现金流、月度扎账与对账在同一套账里闭环。\n              数据只写进你这台机器的")}{" "}
               <code className="bg-[var(--bg-elevated)] border-[var(--border-subtle)] amt border px-1.5 py-0.5 text-[0.8em]">
                 db.json
               </code>
-              ，不上传、不联网、不需要账号。
-            </p>
+              {i18n.t("，不上传、不联网、不需要账号。")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button size="lg" onClick={onEnter} className="gap-2 px-6">
-              进入终端
-              <ArrowRight data-icon="inline-end" />
+              {i18n.t("进入终端")}<ArrowRight data-icon="inline-end" />
             </Button>
             <span className="text-[var(--text-muted)] amt text-[0.68rem]">
-              {done}/{steps.length} 步已完成 · 随时可从侧栏继续
-            </span>
+              {done}/{steps.length} {i18n.t("步已完成 · 随时可从侧栏继续")}</span>
           </div>
 
           <div className="rule-top flex flex-wrap gap-x-6 gap-y-2 pt-5 text-[0.68rem]">
             <span className="text-[var(--text-secondary)] inline-flex items-center gap-1.5">
               <LockKeyhole className="size-3.5 text-[var(--finance-inflow)]" aria-hidden />
-              数据仅在本地
-            </span>
+              {i18n.t("数据仅在本地")}</span>
             <span className="text-[var(--text-secondary)] inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3.5 text-[var(--finance-inflow)]" aria-hidden />
-              备份可一键导出
-            </span>
+              {i18n.t("备份可一键导出")}</span>
             <span className="text-[var(--text-secondary)] inline-flex items-center gap-1.5">
               <Database className="size-3.5 text-[var(--finance-inflow)]" aria-hidden />
-              录入即时生效
-            </span>
+              {i18n.t("录入即时生效")}</span>
           </div>
         </section>
 
         {/* —— 右：四步闭环交互图 —— */}
         <section
           className="border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col border"
-          aria-label="上手闭环"
+          aria-label={i18n.t("上手闭环")}
         >
           <header className="border-[var(--border-subtle)] flex items-baseline justify-between border-b px-5 py-4">
             <span className="eyebrow !text-[0.58rem]">THE CLOSED LOOP</span>
@@ -134,10 +125,10 @@ export function WelcomeScreen({ steps, onEnter }: WelcomeScreenProps) {
                     </span>
                     <span className="grid min-w-0 gap-0.5">
                       <span className="truncate text-sm font-semibold tracking-tight">
-                        {step.label}
+                        {i18n.t(step.label)}
                       </span>
                       <span className="text-[var(--text-muted)] truncate text-[0.7rem]">
-                        {step.detail}
+                        {i18n.t(step.detail)}
                       </span>
                     </span>
                     <ArrowRight
@@ -160,7 +151,7 @@ export function WelcomeScreen({ steps, onEnter }: WelcomeScreenProps) {
               READOUT / {String(active + 1).padStart(2, "0")}
             </div>
             <p className="text-[var(--text-secondary)] min-h-[2.5rem] text-[0.78rem] leading-relaxed">
-              {current?.hint}
+              {current ? i18n.t(current.hint) : null}
             </p>
           </div>
         </section>

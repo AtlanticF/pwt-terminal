@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useCallback, useMemo, useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
 import { Amount } from "./amount"
@@ -65,13 +66,12 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
   const reset = () => setCaps(lines.map((l) => l.cap))
 
   return (
-    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label="预算控制台">
+    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label={i18n.t("预算控制台")}>
       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
         <div>
-          <div className="eyebrow">Budget Console / 预算分配</div>
+          <div className="eyebrow">{i18n.t("Budget Console / 预算分配")}</div>
           <h2 className="mt-1 text-[13px] font-semibold text-[var(--text-primary)]">
-            拖拽调整额度 · 结余实时重算
-          </h2>
+            {i18n.t("拖拽调整额度 · 结余实时重算")}</h2>
         </div>
         <button
           type="button"
@@ -79,15 +79,14 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
           className="focus-ring flex items-center gap-1 border border-[var(--border-subtle)] px-2 py-1 text-[10px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
         >
           <RotateCcw className="size-3" />
-          重置
-        </button>
+          {i18n.t("重置")}</button>
       </div>
 
       {/* 预计结余 + 实时重算曲线 */}
       <div className="border-b border-[var(--border-subtle)] px-4 pt-2 pb-0.5">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <div className="eyebrow !text-[9px]">预计月末结余 / PROJECTED</div>
+            <div className="eyebrow !text-[9px]">{i18n.t("预计月末结余 / PROJECTED")}</div>
             <Amount
               value={projected}
               signed
@@ -98,23 +97,23 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
             />
           </div>
           <div className="text-right">
-            <div className="eyebrow !text-[9px]">预算总额</div>
+            <div className="eyebrow !text-[9px]">{i18n.t("预算总额")}</div>
             <Amount value={dampedTotal} cny animate className="mt-1 text-[14px]" tone="warning" />
           </div>
         </div>
-        <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-0.5 h-[48px] w-full" role="img" aria-label="预算累计与真实累计支出对比曲线">
+        <svg viewBox={`0 0 ${CW} ${CH}`} className="mt-0.5 h-[48px] w-full" role="img" aria-label={i18n.t("预算累计与真实累计支出对比曲线")}>
           {[0.5, 1].map((t) => (
             <line key={t} x1={CPAD.l} y1={CPAD.t + t * (CH - CPAD.t - CPAD.b)} x2={CW - CPAD.r} y2={CPAD.t + t * (CH - CPAD.t - CPAD.b)} stroke="var(--border-subtle)" strokeWidth="1" />
           ))}
           <path d={curve.budget} fill="none" stroke="var(--finance-warning)" strokeWidth="1.6" strokeDasharray="4 3" />
           <path d={curve.actual} fill="none" stroke="var(--finance-outflow)" strokeWidth="1.6" />
           <text x={CW - CPAD.r} y={CH - 2} textAnchor="end" fill="var(--text-muted)" fontSize="8" className="amt">
-            {days}天 · 上限 {compactAxis(curve.maxV)}
+            {days}{i18n.t("天 · 上限")} {compactAxis(curve.maxV)}
           </text>
         </svg>
         <div className="flex gap-3 pb-1 text-[9px] text-[var(--text-muted)]">
-          <span className="flex items-center gap-1"><span className="inline-block h-px w-4 border-t border-dashed border-[var(--finance-warning)]" />预算累计</span>
-          <span className="flex items-center gap-1"><span className="inline-block h-px w-4 bg-[var(--finance-outflow)]" />真实累计</span>
+          <span className="flex items-center gap-1"><span className="inline-block h-px w-4 border-t border-dashed border-[var(--finance-warning)]" />{i18n.t("预算累计")}</span>
+          <span className="flex items-center gap-1"><span className="inline-block h-px w-4 bg-[var(--finance-outflow)]" />{i18n.t("真实累计")}</span>
         </div>
       </div>
 
@@ -138,14 +137,14 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
                 <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
                   <span className="inline-block size-1.5" style={{ background: line.color }} />
                   {line.label}
-                  {over && <span className="amt text-[9px] text-[var(--finance-outflow)]">超支</span>}
+                  {over && <span className="amt text-[9px] text-[var(--finance-outflow)]">{i18n.t("超支")}</span>}
                 </span>
                 <span className="flex items-baseline gap-1.5">
                   <span
                     className="amt text-[9px] text-[var(--text-muted)] md:hidden"
-                    title={`实际支出 ¥${line.actual.toFixed(2)}`}
+                    title={i18n.tpl("实际支出 ¥{0}", line.actual.toFixed(2))}
                   >
-                    实 ¥{Math.round(line.actual).toLocaleString("en-US")}
+                    {i18n.t("实 ¥")}{Math.round(line.actual).toLocaleString("en-US")}
                   </span>
                   <Amount value={caps[idx]} cny className="text-[11px]" tone={over ? "outflow" : "primary"} />
                 </span>
@@ -154,7 +153,7 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
                 ref={(el) => { trackRefs.current[idx] = el }}
                 role="slider"
                 tabIndex={0}
-                aria-label={`${line.label}预算额度`}
+                aria-label={i18n.tpl("{0}预算额度", line.label)}
                 aria-valuemin={0}
                 aria-valuemax={maxCap}
                 aria-valuenow={caps[idx]}
@@ -202,9 +201,9 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
         </div>
       </div>
       <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-1.5">
-        <span className="eyebrow !text-[9px]">{lines.length} 类预算 · 拖拽或方向键微调</span>
+        <span className="eyebrow !text-[9px]">{lines.length} {i18n.t("类预算 · 拖拽或方向键微调")}</span>
         <span className="amt text-[9px] text-[var(--text-muted)]">
-          已用 ¥{Math.round(actualTotal).toLocaleString("en-US")}
+          {i18n.t("已用 ¥")}{Math.round(actualTotal).toLocaleString("en-US")}
         </span>
       </div>
     </section>

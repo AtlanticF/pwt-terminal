@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useState } from "react"
 import { format } from "date-fns"
 import { zhCN } from "date-fns/locale"
@@ -29,7 +30,7 @@ export function DatePicker({
   id,
   value,
   onChange,
-  placeholder = "选择日期",
+  placeholder = i18n.t("选择日期"),
 }: {
   id?: string
   value: string

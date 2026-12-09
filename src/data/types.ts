@@ -160,7 +160,7 @@ export interface ReconcileRecord {
   note: string
 }
 
-// 内置默认分类（用户可在界面里自定义，自定义结果存在 server/data/db.json）
+// 内置默认分类（用户可在界面里自定义，自定义结果存在本地数据目录的 db.json）
 export const inflowCategories = [
   "工资收入",
   "理财收益",

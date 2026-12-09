@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts"
 
 import {
@@ -23,21 +24,20 @@ export interface LiquidityBucket {
   fill: string
 }
 
-const chartConfig = {
-  amount: { label: "金额" },
-  高: { label: "高流动性（可随时动用）", color: "var(--color-chart-1)" },
-  中: { label: "中等流动性（短期可变现）", color: "var(--color-chart-3)" },
-  低: { label: "低流动性（含应收债权）", color: "var(--color-chart-5)" },
-} satisfies ChartConfig
 
 export function LiquidityChart({ data }: { data: LiquidityBucket[] }) {
+const chartConfig = {
+  amount: { label: i18n.t("金额") },
+  高: { label: i18n.t("高流动性（可随时动用）"), color: "var(--color-chart-1)" },
+  中: { label: i18n.t("中等流动性（短期可变现）"), color: "var(--color-chart-3)" },
+  低: { label: i18n.t("低流动性（含应收债权）"), color: "var(--color-chart-5)" },
+} satisfies ChartConfig
   return (
     <Card className="flex flex-col">
       <CardHeader>
-        <CardTitle>流动性分层</CardTitle>
+        <CardTitle>{i18n.t("流动性分层")}</CardTitle>
         <CardDescription>
-          按账户流动性字段聚合。应收债权（家庭债务 + 朋友）一并按「低流动性」计入。
-        </CardDescription>
+          {i18n.t("按账户流动性字段聚合。应收债权（家庭债务 + 朋友）一并按「低流动性」计入。")}</CardDescription>
       </CardHeader>
       <CardContent className="flex-1">
         <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
@@ -52,7 +52,7 @@ export function LiquidityChart({ data }: { data: LiquidityBucket[] }) {
               tickLine={false}
               axisLine={false}
               tickFormatter={(v) =>
-                v >= 10000 ? `${Math.round(v / 10000)}万` : `${v}`
+                v >= 10000 ? i18n.tpl("{0}万", Math.round(v / 10000)) : `${v}`
               }
             />
             <YAxis
@@ -69,10 +69,9 @@ export function LiquidityChart({ data }: { data: LiquidityBucket[] }) {
                   hideLabel
                   formatter={(value, _name, item) => (
                     <div className="flex flex-col gap-1">
-                      <div className="font-medium">{item.payload.level} 流动性</div>
+                      <div className="font-medium">{item.payload.level} {i18n.t("流动性")}</div>
                       <div className="text-muted-foreground">
-                        {item.payload.count} 个账户
-                      </div>
+                        {item.payload.count} {i18n.t("个账户")}</div>
                       <div className="font-mono tabular-nums">
                         <CNY value={Number(value)} />
                       </div>

@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import type { ReactNode } from "react"
 import { Activity, ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react"
 
@@ -38,31 +39,31 @@ export function CashFlowSummary({ records }: { records: CashFlowRecord[] }) {
     coloredValue?: boolean
   }> = [
     {
-      title: `${monthLabel(latestMonth)}流入`,
+      title: i18n.tpl("{0}流入", monthLabel(latestMonth)),
       value: <CNY value={monthInflow} />,
-      description: "当月现金流入合计",
+      description: i18n.t("当月现金流入合计"),
       icon: ArrowDownRight,
       tone: "positive",
     },
     {
-      title: `${monthLabel(latestMonth)}流出`,
+      title: i18n.tpl("{0}流出", monthLabel(latestMonth)),
       value: <CNY value={monthOutflow} />,
-      description: "当月现金流出合计",
+      description: i18n.t("当月现金流出合计"),
       icon: ArrowUpRight,
       tone: "negative",
     },
     {
-      title: `${monthLabel(latestMonth)}净现金流`,
+      title: i18n.tpl("{0}净现金流", monthLabel(latestMonth)),
       value: <CNY value={monthNet} signed />,
-      description: monthNet >= 0 ? "当月盈余" : "当月缺口",
+      description: monthNet >= 0 ? i18n.t("当月盈余") : i18n.t("当月缺口"),
       icon: Activity,
       tone: monthNet >= 0 ? "positive" : "negative",
       coloredValue: true,
     },
     {
-      title: "累计净现金流",
+      title: i18n.t("累计净现金流"),
       value: <CNY value={totalNet} signed />,
-      description: "自录入以来累计流入 − 流出",
+      description: i18n.t("自录入以来累计流入 − 流出"),
       icon: PiggyBank,
       tone: totalNet >= 0 ? "accent" : "negative",
       coloredValue: true,

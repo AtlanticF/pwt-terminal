@@ -11,7 +11,9 @@ import {
 } from "react"
 
 import {
+  cacheDataDir,
   getApiBaseUrl,
+  getCachedDataDir,
   setApiBaseUrl,
 } from "@/lib/api-config"
 
@@ -44,10 +46,13 @@ interface HealthResponse {
 
 export function useLocalServer(): LocalServerContextValue & { probe: () => void } {
   const [apiBase, setApiBase] = useState(getApiBaseUrl)
+  // 首帧统一 loading，等本次健康检查出结果再决定进系统还是显示引导卡片
   const [status, setStatus] = useState<LocalServerStatus>("checking")
-  const [dataDir, setDataDir] = useState("")
-  const statusRef = useRef<LocalServerStatus>("checking")
+  const [dataDir, setDataDir] = useState(getCachedDataDir)
+  const statusRef = useRef<LocalServerStatus>(status)
   const controllerRef = useRef<AbortController | null>(null)
+  // 首次探测失败先保持 loading，连续两次失败才判定断连（服务稍慢启动不闪引导卡片）
+  const failuresRef = useRef(0)
 
   const probe = useCallback(async () => {
     controllerRef.current?.abort()
@@ -62,12 +67,23 @@ export function useLocalServer(): LocalServerContextValue & { probe: () => void 
       if (!res.ok) throw new Error(`health ${res.status}`)
       const body = (await res.json()) as HealthResponse
       if (body.status !== "ok") throw new Error("health status != ok")
+      // 首次连接保留最短 loading 时长，让启动动画完整可见
+      if (statusRef.current !== "connected") {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        if (controllerRef.current !== controller) return
+      }
+      failuresRef.current = 0
       statusRef.current = "connected"
       setStatus("connected")
-      if (typeof body.dataDir === "string") setDataDir(body.dataDir)
+      if (typeof body.dataDir === "string") {
+        setDataDir(body.dataDir)
+        cacheDataDir(body.dataDir)
+      }
     } catch {
-      statusRef.current = "disconnected"
-      setStatus("disconnected")
+      failuresRef.current += 1
+      const failed = failuresRef.current >= 2
+      statusRef.current = failed ? "disconnected" : "checking"
+      setStatus(statusRef.current)
     } finally {
       clearTimeout(timer)
       if (controllerRef.current === controller) controllerRef.current = null

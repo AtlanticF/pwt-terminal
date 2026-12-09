@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { Fragment, useMemo, useState } from "react"
 import { ChevronDown, ChevronRight, FileCheck, Plus, Trash2 } from "lucide-react"
 
@@ -30,7 +31,7 @@ function deltaBadge(current: number, previous: number | undefined) {
   if (diff < 0) {
     return <Badge variant="destructive"><CNY value={diff} signed /></Badge>
   }
-  return <Badge variant="outline">持平</Badge>
+  return <Badge variant="outline">{i18n.t("持平")}</Badge>
 }
 
 export function MonthlyClose({
@@ -59,23 +60,22 @@ export function MonthlyClose({
 
   return (
     <TableCard
-      title="月度扎账"
-      description="每月一次，按账户逐个登记期末余额快照。点击行首箭头查看当月各账户明细。"
+      title={i18n.t("月度扎账")}
+      description={i18n.t("每月一次，按账户逐个登记期末余额快照。点击行首箭头查看当月各账户明细。")}
       icon={FileCheck}
       actions={
         <Button size="sm" onClick={() => setDialogOpen(true)}>
           <Plus data-icon="inline-start" />
-          新建扎账
-        </Button>
+          {i18n.t("新建扎账")}</Button>
       }
     >
       <CardContent>
         {sorted.length === 0 ? (
           <EmptyState
             icon={FileCheck}
-            title="还没有扎账记录"
-            description="录入第一个月的期末余额快照后，这里会形成环比视图。"
-            actionLabel="新建扎账"
+            title={i18n.t("还没有扎账记录")}
+            description={i18n.t("录入第一个月的期末余额快照后，这里会形成环比视图。")}
+            actionLabel={i18n.t("新建扎账")}
             onAction={() => setDialogOpen(true)}
             className="py-12"
           />
@@ -85,15 +85,15 @@ export function MonthlyClose({
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12" />
-                  <TableHead>月份</TableHead>
-                  <TableHead className="text-right">账户数</TableHead>
-                  <TableHead className="text-right">总资产</TableHead>
-                  <TableHead className="text-right">总负债</TableHead>
-                  <TableHead className="text-right">净资产</TableHead>
-                  <TableHead className="text-right">环比净资产</TableHead>
-                  <TableHead>扎账日期</TableHead>
-                  <TableHead>备注</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                  <TableHead>{i18n.t("月份")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("账户数")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("总资产")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("总负债")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("净资产")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("环比净资产")}</TableHead>
+                  <TableHead>{i18n.t("扎账日期")}</TableHead>
+                  <TableHead>{i18n.t("备注")}</TableHead>
+                  <TableHead className="text-right">{i18n.t("操作")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -110,7 +110,7 @@ export function MonthlyClose({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={isOpen ? "收起明细" : "展开明细"}
+                            aria-label={isOpen ? i18n.t("收起明细") : i18n.t("展开明细")}
                             onClick={(e) => {
                               e.stopPropagation()
                               setExpanded(isOpen ? undefined : r.month)
@@ -149,14 +149,14 @@ export function MonthlyClose({
                           <RowActions>
                             <ActionButton
                               icon={Trash2}
-                              label={`删除 ${r.month} 的扎账记录`}
+                              label={i18n.tpl("删除 {0} 的扎账记录", r.month)}
                               destructive
                               onClick={(e) => {
                                 e.stopPropagation()
                                 confirm({
-                                  title: `删除 ${r.month} 的扎账记录？`,
-                                  description: "该操作不可撤销。",
-                                  confirmText: "删除",
+                                  title: i18n.tpl("删除 {0} 的扎账记录？", r.month),
+                                  description: i18n.t("该操作不可撤销。"),
+                                  confirmText: i18n.t("删除"),
                                   variant: "destructive",
                                   onConfirm: () => onDelete(r.month),
                                 })
@@ -170,22 +170,19 @@ export function MonthlyClose({
                           <TableCell colSpan={10} className="p-4">
                             <div className="flex min-w-[560px] flex-col gap-2">
                               <p className="text-xs font-medium text-muted-foreground">
-                                {r.month} 各账户余额快照（与上月同账户对比）
-                              </p>
+                                {r.month} {i18n.t("各账户余额快照（与上月同账户对比）")}</p>
                               {r.entries?.length ? (
                                 <div className="overflow-x-auto rounded-lg border bg-background">
                                   <Table>
                                     <TableHeader>
                                       <TableRow>
-                                        <TableHead>账户</TableHead>
-                                        <TableHead>类别</TableHead>
-                                        <TableHead>币种</TableHead>
+                                        <TableHead>{i18n.t("账户")}</TableHead>
+                                        <TableHead>{i18n.t("类别")}</TableHead>
+                                        <TableHead>{i18n.t("币种")}</TableHead>
                                         <TableHead className="text-right">
-                                          当月余额（元）
-                                        </TableHead>
+                                          {i18n.t("当月余额（元）")}</TableHead>
                                         <TableHead className="text-right">
-                                          较上月
-                                        </TableHead>
+                                          {i18n.t("较上月")}</TableHead>
                                       </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -221,8 +218,7 @@ export function MonthlyClose({
                                 </div>
                               ) : (
                                 <p className="py-4 text-center text-sm text-muted-foreground">
-                                  该月扎账为旧版格式（只有总额），未保存账户明细。
-                                </p>
+                                  {i18n.t("该月扎账为旧版格式（只有总额），未保存账户明细。")}</p>
                               )}
                             </div>
                           </TableCell>

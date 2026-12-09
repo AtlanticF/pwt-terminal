@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useEffect, useMemo, useState } from "react"
 import { Download, Ellipsis, Plus, Upload } from "lucide-react"
 import { toast } from "sonner"
@@ -11,6 +12,8 @@ import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { LanguageToggle } from "@/components/language-toggle"
+import { useI18n } from "@/i18n"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -48,7 +51,7 @@ import { FriendReceivables } from "@/components/friend-receivables"
 import { CashFlow } from "@/components/cash-flow"
 import { RiskAnalysis } from "@/components/risk-analysis"
 
-import { getNavItem, type ViewKey } from "@/config/navigation"
+import { localizedNavItem, type ViewKey } from "@/config/navigation"
 
 import {
   DEFAULT_CASH_FLOW_CATEGORIES,
@@ -105,18 +108,19 @@ import {
 } from "@/lib/api"
 
 /** 每个视图的标题、副标题与编辑式眉标编号 */
-const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
-  overview: { description: "总资产、总负债、净资产与现金流的整体视图", eyebrow: "MODULE 01 / OVERVIEW" },
-  risk: { description: "流动性分层、风险分层与资产集中度预警", eyebrow: "MODULE 02 / RISK" },
-  accounts: { description: "账户金额取最后一次扎账快照；期间收支单独记账", eyebrow: "MODULE 03 / ACCOUNTS" },
-  cashflow: { description: "日常现金流入 / 流出的流水账", eyebrow: "MODULE 04 / CASHFLOW" },
-  ledger: { description: "每月一次，按账户登记期末余额快照", eyebrow: "MODULE 05 / CLOSING" },
-  reconcile: { description: "环比净资产是否等于现金流净额加上账户收支净额", eyebrow: "MODULE 06 / RECONCILE" },
-  receivables: { description: "朋友欠款的账面原值与可回收评估", eyebrow: "MODULE 07 / CLAIMS" },
-  family: { description: "家庭现金流出与由你代还的家庭债务档案", eyebrow: "MODULE 08 / FAMILY" },
-}
 
 export function PwtApp() {
+const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
+  overview: { description: i18n.t("总资产、总负债、净资产与现金流的整体视图"), eyebrow: "MODULE 01 / OVERVIEW" },
+  risk: { description: i18n.t("流动性分层、风险分层与资产集中度预警"), eyebrow: "MODULE 02 / RISK" },
+  accounts: { description: i18n.t("账户金额取最后一次扎账快照；期间收支单独记账"), eyebrow: "MODULE 03 / ACCOUNTS" },
+  cashflow: { description: i18n.t("日常现金流入 / 流出的流水账"), eyebrow: "MODULE 04 / CASHFLOW" },
+  ledger: { description: i18n.t("每月一次，按账户登记期末余额快照"), eyebrow: "MODULE 05 / CLOSING" },
+  reconcile: { description: i18n.t("环比净资产是否等于现金流净额加上账户收支净额"), eyebrow: "MODULE 06 / RECONCILE" },
+  receivables: { description: i18n.t("朋友欠款的账面原值与可回收评估"), eyebrow: "MODULE 07 / CLAIMS" },
+  family: { description: i18n.t("家庭现金流出与由你代还的家庭债务档案"), eyebrow: "MODULE 08 / FAMILY" },
+}
+  const { locale } = useI18n()
   const { dataDir } = useLocalServerContext()
   const [accounts, setAccounts] = useState<AssetAccount[]>([])
   const [liabilities, setLiabilities] = useState<LiabilityRecord[]>([])
@@ -153,7 +157,7 @@ export function PwtApp() {
         if (!cancelled) setCashFlowCategories(next)
       })
       .catch((err) => {
-        console.error("加载现金流分类失败：", err)
+        console.error(i18n.t("加载现金流分类失败："), err)
       })
     fetchState()
       .then((state) => {
@@ -169,8 +173,8 @@ export function PwtApp() {
         setReconciles(state.reconciles ?? [])
       })
       .catch((err) => {
-        console.error("加载数据失败：", err)
-        toast.error("加载数据失败", {
+        console.error(i18n.t("加载数据失败："), err)
+        toast.error(i18n.t("加载数据失败"), {
           description: err instanceof Error ? err.message : String(err),
         })
       })
@@ -186,7 +190,7 @@ export function PwtApp() {
   const familyReceivable = useMemo(
     () =>
       familyPayments
-        .filter((p) => p.kind === "代偿家庭债务")
+        .filter((p) => p.kind === i18n.t("代偿家庭债务"))
         .reduce((sum, p) => sum + p.amount, 0),
     [familyPayments]
   )
@@ -242,16 +246,16 @@ export function PwtApp() {
 
   const reportError = (action: string) => (err: unknown) => {
     const message = err instanceof Error ? err.message : String(err)
-    toast.error(`${action}失败`, { description: message })
+    toast.error(i18n.tpl("{0}失败", action), { description: message })
   }
 
   async function handleAddAsset(asset: AssetAccount) {
     try {
       await createAccount(asset)
       setAccounts((prev) => [asset, ...prev])
-      toast.success("资产已录入", { description: asset.name })
+      toast.success(i18n.t("资产已录入"), { description: asset.name })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -259,9 +263,9 @@ export function PwtApp() {
     try {
       await createLiability(liability)
       setLiabilities((prev) => [liability, ...prev])
-      toast.success("负债已录入", { description: liability.name })
+      toast.success(i18n.t("负债已录入"), { description: liability.name })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -270,9 +274,9 @@ export function PwtApp() {
       await updateAccount(asset)
       setAccounts((prev) => prev.map((a) => (a.id === asset.id ? asset : a)))
       setEditingAccount(undefined)
-      toast.success("资产已更新", { description: asset.name })
+      toast.success(i18n.t("资产已更新"), { description: asset.name })
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -283,9 +287,9 @@ export function PwtApp() {
         prev.map((l) => (l.id === liability.id ? liability : l))
       )
       setEditingLiability(undefined)
-      toast.success("负债已更新", { description: liability.name })
+      toast.success(i18n.t("负债已更新"), { description: liability.name })
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -297,9 +301,9 @@ export function PwtApp() {
           (a, b) => (a.month > b.month ? 1 : -1)
         )
       )
-      toast.success(`${record.month} 扎账已保存`)
+      toast.success(i18n.tpl("{0} 扎账已保存", record.month))
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -307,9 +311,9 @@ export function PwtApp() {
     try {
       await deleteAccount(id)
       setAccounts((prev) => prev.filter((a) => a.id !== id))
-      toast.success("资产已删除")
+      toast.success(i18n.t("资产已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -317,9 +321,9 @@ export function PwtApp() {
     try {
       await deleteLiability(id)
       setLiabilities((prev) => prev.filter((l) => l.id !== id))
-      toast.success("负债已删除")
+      toast.success(i18n.t("负债已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -327,9 +331,9 @@ export function PwtApp() {
     try {
       await deleteMonthlyClose(month)
       setMonthlyClose((prev) => prev.filter((r) => r.month !== month))
-      toast.success(`${month} 扎账已删除`)
+      toast.success(i18n.tpl("{0} 扎账已删除", month))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -338,9 +342,9 @@ export function PwtApp() {
     try {
       await createFamilyPayment(payment)
       setFamilyPayments((prev) => [payment, ...prev])
-      toast.success("家庭流出已登记", { description: `${payment.month} · ${payment.kind}` })
+      toast.success(i18n.t("家庭流出已登记"), { description: `${payment.month} · ${payment.kind}` })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -348,9 +352,9 @@ export function PwtApp() {
     try {
       await deleteFamilyPayment(id)
       setFamilyPayments((prev) => prev.filter((p) => p.id !== id))
-      toast.success("记录已删除")
+      toast.success(i18n.t("记录已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -359,9 +363,9 @@ export function PwtApp() {
     try {
       await createFriendReceivable(record)
       setFriendReceivables((prev) => [record, ...prev])
-      toast.success("债权已登记", { description: record.name })
+      toast.success(i18n.t("债权已登记"), { description: record.name })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -371,9 +375,9 @@ export function PwtApp() {
       setFriendReceivables((prev) =>
         prev.map((r) => (r.id === record.id ? record : r))
       )
-      toast.success("债权已更新", { description: record.name })
+      toast.success(i18n.t("债权已更新"), { description: record.name })
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -381,9 +385,9 @@ export function PwtApp() {
     try {
       await deleteFriendReceivable(id)
       setFriendReceivables((prev) => prev.filter((r) => r.id !== id))
-      toast.success("债权已删除")
+      toast.success(i18n.t("债权已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -392,9 +396,9 @@ export function PwtApp() {
     try {
       await createFamilyDebt(debt)
       setFamilyDebts((prev) => [debt, ...prev])
-      toast.success("债务档案已新增", { description: debt.creditor })
+      toast.success(i18n.t("债务档案已新增"), { description: debt.creditor })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -402,9 +406,9 @@ export function PwtApp() {
     try {
       await updateFamilyDebt(debt)
       setFamilyDebts((prev) => prev.map((d) => (d.id === debt.id ? debt : d)))
-      toast.success("债务档案已更新", { description: debt.creditor })
+      toast.success(i18n.t("债务档案已更新"), { description: debt.creditor })
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -412,9 +416,9 @@ export function PwtApp() {
     try {
       await deleteFamilyDebt(id)
       setFamilyDebts((prev) => prev.filter((d) => d.id !== id))
-      toast.success("债务档案已删除")
+      toast.success(i18n.t("债务档案已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -423,9 +427,9 @@ export function PwtApp() {
     try {
       await createCashFlow(record)
       setCashFlows((prev) => [record, ...prev])
-      toast.success("流水已录入", { description: `${record.date} · ${record.category}` })
+      toast.success(i18n.t("流水已录入"), { description: `${record.date} · ${record.category}` })
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -435,9 +439,9 @@ export function PwtApp() {
       setCashFlows((prev) =>
         prev.map((c) => (c.id === record.id ? record : c))
       )
-      toast.success("流水已更新")
+      toast.success(i18n.t("流水已更新"))
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -449,7 +453,7 @@ export function PwtApp() {
       setSplitRecord(null)
       void result
     } catch (err) {
-      reportError("刷新流水")(err)
+      reportError(i18n.t("刷新流水"))(err)
     }
   }
 
@@ -457,9 +461,9 @@ export function PwtApp() {
     try {
       await deleteCashFlow(id)
       setCashFlows((prev) => prev.filter((c) => c.id !== id))
-      toast.success("流水已删除")
+      toast.success(i18n.t("流水已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -478,7 +482,7 @@ export function PwtApp() {
         const state = await fetchState()
         setCashFlows(state.cashFlows ?? [])
       } catch (err) {
-        reportError("刷新流水")(err)
+        reportError(i18n.t("刷新流水"))(err)
       }
     }
   }
@@ -487,9 +491,9 @@ export function PwtApp() {
     try {
       await createAccountTxn(record)
       setAccountTxns((prev) => [record, ...prev])
-      toast.success("账户收支已记录")
+      toast.success(i18n.t("账户收支已记录"))
     } catch (err) {
-      reportError("保存")(err)
+      reportError(i18n.t("保存"))(err)
     }
   }
 
@@ -497,9 +501,9 @@ export function PwtApp() {
     try {
       await updateAccountTxn(record)
       setAccountTxns((prev) => prev.map((r) => (r.id === record.id ? record : r)))
-      toast.success("账户收支已更新")
+      toast.success(i18n.t("账户收支已更新"))
     } catch (err) {
-      reportError("更新")(err)
+      reportError(i18n.t("更新"))(err)
     }
   }
 
@@ -511,7 +515,7 @@ export function PwtApp() {
         record,
       ])
     } catch (err) {
-      reportError("保存对账")(err)
+      reportError(i18n.t("保存对账"))(err)
     }
   }
 
@@ -519,9 +523,9 @@ export function PwtApp() {
     try {
       await deleteAccountTxn(id)
       setAccountTxns((prev) => prev.filter((r) => r.id !== id))
-      toast.success("账户收支已删除")
+      toast.success(i18n.t("账户收支已删除"))
     } catch (err) {
-      reportError("删除")(err)
+      reportError(i18n.t("删除"))(err)
     }
   }
 
@@ -550,10 +554,10 @@ export function PwtApp() {
       result.skipped.accounts +
       result.skipped.liabilities +
       result.skipped.cashFlows
-    toast.success(`成功导入 ${total} 条记录`, {
-      description: `资产 ${result.imported.accounts} / 负债 ${result.imported.liabilities} / 现金流 ${result.imported.cashFlows}${
-        skipped > 0 ? ` · 跳过 ${skipped} 条无效记录` : ""
-      }`,
+    toast.success(i18n.tpl("成功导入 {0} 条记录", total), {
+      description: i18n.tpl("资产 {0} / 负债 {1} / 现金流 {2}", result.imported.accounts, result.imported.liabilities, result.imported.cashFlows) + (
+        skipped > 0 ? i18n.tpl("· 跳过 {0} 条无效记录", skipped) : ""
+      ),
     })
   }
 
@@ -569,9 +573,9 @@ export function PwtApp() {
       a.download = `finance-backup-${todayDate()}.json`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success("备份已导出")
+      toast.success(i18n.t("备份已导出"))
     } catch (err) {
-      reportError("导出")(err)
+      reportError(i18n.t("导出"))(err)
     }
   }
 
@@ -582,10 +586,11 @@ export function PwtApp() {
     setEntryOpen(true)
   }
 
-  const navItem = getNavItem(view)
+  const navItem = localizedNavItem(view)
 
   // 风险警示：与风险分析页共用同一套计算，挂在页头 icon 上
   const riskWarnings = useMemo(() => {
+    void locale
     if (view !== "risk") return []
     const total = riskTotalAssets(accounts, receivablesBook)
     return computeRiskWarnings(
@@ -593,15 +598,17 @@ export function PwtApp() {
       receivablesBook,
       computeConcentration(accounts, receivablesBook, total)
     )
-  }, [view, accounts, receivablesBook])
+  }, [view, accounts, receivablesBook, locale])
 
   // 家庭债务风险：同样挂在「家庭风险」页头标题右侧
   const familyWarnings = useMemo(
-    () =>
-      view === "family"
+    () => {
+      void locale
+      return view === "family"
         ? computeFamilyRiskWarnings(familyPayments, familyDebts)
-        : [],
-    [view, familyPayments, familyDebts]
+        : []
+    },
+    [view, familyPayments, familyDebts, locale]
   )
 
   // 新手进度：完全由真实数据派生，用户做完一步自动亮一步
@@ -660,12 +667,10 @@ export function PwtApp() {
     <>
       <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
         <Download data-icon="inline-start" />
-        导入账单
-      </Button>
+        {i18n.t("导入账单")}</Button>
       <Button variant="outline" size="sm" onClick={handleExportBackup}>
         <Upload data-icon="inline-start" />
-        导出备份
-      </Button>
+        {i18n.t("导出备份")}</Button>
     </>
   )
 
@@ -814,7 +819,6 @@ export function PwtApp() {
         onViewChange={setView}
         badges={navBadges}
         badgeTones={badgeTones}
-        onboardingSteps={onboardingSteps}
         onReopenWelcome={reopenWelcome}
         onQuickAdd={(target) => {
           setView(target)
@@ -855,7 +859,7 @@ export function PwtApp() {
                   variant="outline"
                   size="icon"
                   className="md:hidden"
-                  aria-label="更多操作"
+                  aria-label={i18n.t("更多操作")}
                 >
                   <Ellipsis />
                 </Button>
@@ -864,24 +868,22 @@ export function PwtApp() {
                 <DropdownMenuGroup>
                   <DropdownMenuItem onSelect={() => setImportOpen(true)}>
                     <Download data-icon="inline-start" />
-                    导入账单
-                  </DropdownMenuItem>
+                    {i18n.t("导入账单")}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={handleExportBackup}>
                     <Upload data-icon="inline-start" />
-                    导出备份
-                  </DropdownMenuItem>
+                    {i18n.t("导出备份")}</DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="sm" onClick={() => openEntry("asset")}>
               <Plus data-icon="inline-start" />
-              录入资产
-            </Button>
+              {i18n.t("录入资产")}</Button>
             <Separator
               orientation="vertical"
               className="data-vertical:h-4 data-vertical:self-auto"
             />
             <LocalServerStatusBadge />
+            <LanguageToggle />
             <ThemeToggle />
           </div>
           </div>
@@ -900,8 +902,8 @@ export function PwtApp() {
                 ) : view === "family" ? (
                   <RiskAlertIndicator
                     warnings={familyWarnings}
-                    label="家庭债务风险提示"
-                    tooltipLabel="家庭债务风险提示"
+                    label={i18n.t("家庭债务风险提示")}
+                    tooltipLabel={i18n.t("家庭债务风险提示")}
                   />
                 ) : undefined
               }
@@ -911,8 +913,7 @@ export function PwtApp() {
           <div className="rule-top flex items-center gap-2 pt-3 text-[10px] text-[var(--text-muted)]">
             <span className="inline-block size-1 rounded-full bg-[var(--finance-inflow)]" aria-hidden />
             <span className="eyebrow !text-[9px] normal-case tracking-normal">
-              本地数据引擎 · {dataDir || "数据目录未知"} · 录入即时生效
-            </span>
+              {i18n.t("本地数据引擎 ·")} {dataDir || i18n.t("数据目录未知")} {i18n.t("· 录入即时生效")}</span>
           </div>
         </main>
       </SidebarInset>

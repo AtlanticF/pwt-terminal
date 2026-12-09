@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useRef, useState } from "react"
 import { Amount } from "./amount"
 import { useCountUp } from "@/hooks/use-count-up"
@@ -72,7 +73,7 @@ function buildGeometry(topo: FlowTopology, c: LayoutCfg): Geometry {
   const placedTargets = place(targets, c.X.target)
   const totalH = Math.max(2, topo.total * scale)
   const pool: PlacedNode = {
-    id: "pool", label: "本月可支配", value: topo.total, kind: "pool",
+    id: "pool", label: i18n.t("本月可支配"), value: topo.total, kind: "pool",
     color: "var(--accent-brand)", x: c.X.pool,
     y: c.TOP + (usable - totalH) / 2, h: totalH,
   }
@@ -136,7 +137,7 @@ function FlowSvg({ cfg, geo, topology, related, setActive, showTip }: FlowSvgPro
     }
 
   return (
-    <svg viewBox={`0 0 ${cfg.W} ${cfg.H}`} className="h-full w-full" role="img" aria-label="资金流向桑基图">
+    <svg viewBox={`0 0 ${cfg.W} ${cfg.H}`} className="h-full w-full" role="img" aria-label={i18n.t("资金流向桑基图")}>
       <defs>
         <pattern id={cfg.patternId} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="7" height="7" fill="var(--finance-warning)" opacity="0.09" />
@@ -167,12 +168,12 @@ function FlowSvg({ cfg, geo, topology, related, setActive, showTip }: FlowSvgPro
           <path
             key={link.id}
             d={d}
-            fill={link.label === "账户结余支取" ? `url(#${cfg.patternId})` : link.color}
+            fill={link.label === i18n.t("账户结余支取") ? `url(#${cfg.patternId})` : link.color}
             opacity={dim ? 0.06 : on ? 0.92 : 0.5}
             className="cursor-pointer transition-opacity duration-200"
-            onMouseEnter={focus(link.id, link.label, link.value, share, "资金路径")}
-            onMouseMove={(e) => showTip?.(e, link.label, link.value, share, "资金路径")}
-            onClick={focus(link.id, link.label, link.value, share, "资金路径")}
+            onMouseEnter={focus(link.id, link.label, link.value, share, i18n.t("资金路径"))}
+            onMouseMove={(e) => showTip?.(e, link.label, link.value, share, i18n.t("资金路径"))}
+            onClick={focus(link.id, link.label, link.value, share, i18n.t("资金路径"))}
           />
         )
       })}
@@ -181,14 +182,14 @@ function FlowSvg({ cfg, geo, topology, related, setActive, showTip }: FlowSvgPro
         const dim = related && !related.nodes.has(n.id)
         const isPool = n.kind === "pool"
         const share = n.value / Math.max(topology.total, 1)
-        const handler = focus(n.id, n.label, n.value, share, n.hint ?? "账期节点")
+        const handler = focus(n.id, n.label, n.value, share, n.hint ?? i18n.t("账期节点"))
         return (
           <g key={n.id} className="cursor-pointer" onMouseEnter={handler} onMouseMove={handler} onClick={handler}>
             <rect
               x={n.x} y={n.y}
               width={isPool ? cfg.NODE_W + 4 : cfg.NODE_W}
               height={n.h} rx="1"
-              fill={isPool ? "var(--accent-brand)" : n.label === "账户结余支取" ? `url(#${cfg.patternId})` : n.color}
+              fill={isPool ? "var(--accent-brand)" : n.label === i18n.t("账户结余支取") ? `url(#${cfg.patternId})` : n.color}
               opacity={dim ? 0.18 : isPool ? 0.6 : 1}
               className="transition-opacity duration-200"
             />
@@ -260,8 +261,8 @@ export function CapitalFlow({ topology }: { topology: FlowTopology }) {
     if (!active) return null
     const node = geoDesktop.nodeById.get(active)
     const link = topology.links.find((l) => l.id === active)
-    if (node) return { label: node.label, value: node.value, hint: node.hint ?? "账期节点" }
-    if (link) return { label: link.label, value: link.value, hint: "资金路径" }
+    if (node) return { label: node.label, value: node.value, hint: node.hint ?? i18n.t("账期节点") }
+    if (link) return { label: link.label, value: link.value, hint: i18n.t("资金路径") }
     return null
   }, [active, geoDesktop, topology.links])
 
@@ -272,16 +273,15 @@ export function CapitalFlow({ topology }: { topology: FlowTopology }) {
   }
 
   return (
-    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label="资金流向拓扑">
+    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label={i18n.t("资金流向拓扑")}>
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
         <div>
-          <div className="eyebrow">Capital Flow / 资金流向</div>
+          <div className="eyebrow">{i18n.t("Capital Flow / 资金流向")}</div>
           <h2 className="mt-1.5 text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-            收入如何被分配
-          </h2>
+            {i18n.t("收入如何被分配")}</h2>
           <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-            <span className="hidden md:inline">悬停任一节点或路径，追踪资金来源与去向</span>
-            <span className="md:hidden">点按任一分类追踪资金去向</span>
+            <span className="hidden md:inline">{i18n.t("悬停任一节点或路径，追踪资金来源与去向")}</span>
+            <span className="md:hidden">{i18n.t("点按任一分类追踪资金去向")}</span>
             <span> · {topology.period}</span>
           </p>
         </div>
@@ -345,18 +345,17 @@ export function CapitalFlow({ topology }: { topology: FlowTopology }) {
           </div>
         ) : (
           <div className="border-b border-[var(--border-subtle)] px-4 py-2 text-[10px] text-[var(--text-muted)]">
-            点按上方任一节点或流带，查看金额与占比 · 其余路径自动变暗
-          </div>
+            {i18n.t("点按上方任一节点或流带，查看金额与占比 · 其余路径自动变暗")}</div>
         )}
       </div>
 
       {/* 守恒校验条 */}
       <div className="grid grid-cols-3 border-t border-[var(--border-subtle)]">
         {[
-          { k: "流入合计", v: topology.inflow, tone: "inflow" as const },
-          { k: "流出合计", v: topology.outflow, tone: "outflow" as const },
+          { k: i18n.t("流入合计"), v: topology.inflow, tone: "inflow" as const },
+          { k: i18n.t("流出合计"), v: topology.outflow, tone: "outflow" as const },
           {
-            k: topology.gap > 0 ? "存量支取" : "期末结余",
+            k: topology.gap > 0 ? i18n.t("存量支取") : i18n.t("期末结余"),
             v: topology.gap > 0 ? topology.gap : topology.inflow - topology.outflow,
             tone: "warning" as const,
           },

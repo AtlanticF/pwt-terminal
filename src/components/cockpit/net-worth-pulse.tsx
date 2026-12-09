@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useRef, useState } from "react"
 import { Amount } from "./amount"
 import { AnimatedNumber } from "./animated-number"
@@ -63,10 +64,10 @@ export function NetWorthPulse({ points }: Props) {
   const up = totalDelta >= 0
 
   return (
-    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label="净资产脉冲曲线">
+    <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label={i18n.t("净资产脉冲曲线")}>
       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
         <div>
-          <div className="eyebrow">Net Worth Pulse / 资产脉冲</div>
+          <div className="eyebrow">{i18n.t("Net Worth Pulse / 资产脉冲")}</div>
           <div className="mt-1.5 flex items-baseline gap-2">
             <Amount value={last} cny animate className="text-[19px]" />
             <span
@@ -83,12 +84,12 @@ export function NetWorthPulse({ points }: Props) {
           </div>
         </div>
         <div className="text-right">
-          <div className="eyebrow !text-[9px]">区间对比</div>
+          <div className="eyebrow !text-[9px]">{i18n.t("区间对比")}</div>
           <div className="mt-1 text-[10px] leading-tight text-[var(--text-muted)]">
             {range.a === null
-              ? "点击曲线设起点"
+              ? i18n.t("点击曲线设起点")
               : range.b === null
-                ? "再点击设终点"
+                ? i18n.t("再点击设终点")
                 : `${points[range.a]?.label} → ${points[range.b]?.label}`}
           </div>
         </div>
@@ -103,7 +104,7 @@ export function NetWorthPulse({ points }: Props) {
             onMouseLeave={() => setHover(null)}
             onClick={onClick}
             role="img"
-            aria-label="净资产走势，鼠标移动可十字准星追踪，点击可设定对比区间"
+            aria-label={i18n.t("净资产走势，鼠标移动可十字准星追踪，点击可设定对比区间")}
           >
             {/* 水平参考线 */}
             {[0, 0.5, 1].map((t) => {
@@ -167,8 +168,8 @@ export function NetWorthPulse({ points }: Props) {
 
       <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-4 py-2">
         <div className="flex items-center gap-3 text-[10px] text-[var(--text-muted)]">
-          <span className="flex items-center gap-1"><span className="inline-block size-1.5 rounded-full bg-[var(--finance-inflow)]" />扎账锚点</span>
-          <span className="flex items-center gap-1"><span className="inline-block size-1.5 rounded-full border border-[var(--border-active)]" />旬度插值</span>
+          <span className="flex items-center gap-1"><span className="inline-block size-1.5 rounded-full bg-[var(--finance-inflow)]" />{i18n.t("扎账锚点")}</span>
+          <span className="flex items-center gap-1"><span className="inline-block size-1.5 rounded-full border border-[var(--border-active)]" />{i18n.t("旬度插值")}</span>
         </div>
         {rangeDelta && (
           <Amount

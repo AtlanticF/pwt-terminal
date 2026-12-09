@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 import { Activity, ArrowUpRight, Database, Layers3 } from "lucide-react"
 import {
@@ -24,6 +25,7 @@ import { NetWorthPulse } from "./net-worth-pulse"
 import { BudgetConsole } from "./budget-console"
 import { LedgerStream } from "./ledger-stream"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/i18n"
 
 interface Props {
   records: CashFlowRecord[]
@@ -48,10 +50,14 @@ export function WealthCockpit({
   onQuickAdd,
   onSplit,
 }: Props) {
+  const { locale } = useI18n()
   const periods = useMemo(() => listPeriods(records), [records])
   const [period, setPeriod] = useState<string>(() => defaultPeriod(periods))
 
-  const topology = useMemo(() => buildFlowTopology(records, period), [records, period])
+  const topology = useMemo(() => {
+    void locale
+    return buildFlowTopology(records, period)
+  }, [records, period, locale])
   const points = useMemo(() => buildNetWorthSeries(closes, records), [closes, records])
   const lines = useMemo(() => buildBudget(records, period), [records, period])
   const ledger = useMemo(() => buildLedgerRows(records, period), [records, period])
@@ -103,17 +109,16 @@ export function WealthCockpit({
                   value={deltaPct}
                   format={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`}
                 />
-                <span className="text-[10px] opacity-60">较首期扎账</span>
+                <span className="text-[10px] opacity-60">{i18n.t("较首期扎账")}</span>
               </span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
-              基于 {points.filter((p) => p.exact).length} 期真实扎账快照与 {records.length} 笔流水的资产轨迹
-            </p>
+              {i18n.t("基于")} {points.filter((p) => p.exact).length} {i18n.t("期真实扎账快照与")} {records.length} {i18n.t("笔流水的资产轨迹")}</p>
           </div>
 
           {/* 账期切换 —— 真实账期，非占位 */}
           <div className="flex flex-col items-start gap-2 lg:items-end">
-            <div className="eyebrow !text-[9px]">账期 / PERIOD</div>
+            <div className="eyebrow !text-[9px]">{i18n.t("账期 / PERIOD")}</div>
             <div className="flex flex-wrap gap-1">
               {periods.slice(0, 6).map((p: Period) => (
                 <button
@@ -126,7 +131,7 @@ export function WealthCockpit({
                       ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] font-semibold text-[var(--bg-canvas)]"
                       : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)]"
                   )}
-                  title={`${p.count} 笔账目`}
+                  title={i18n.tpl("{0} 笔账目", p.count)}
                 >
                   {p.label}
                 </button>
@@ -134,18 +139,17 @@ export function WealthCockpit({
             </div>
             <div className="amt flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
               <span className="inline-block size-1.5 animate-pulse rounded-full bg-[var(--finance-inflow)]" />
-              {period} · {topology.nodes.length} 个资金节点
-            </div>
+              {period} · {topology.nodes.length} {i18n.t("个资金节点")}</div>
           </div>
         </div>
 
         {/* 内联指标带：细线分隔，绝不等宽卡片堆砌 */}
         <div className="grid grid-cols-2 border-t border-[var(--border-subtle)] sm:grid-cols-4">
           {[
-            { icon: Layers3, label: "总资产", value: totalAssets, tone: "primary" as const },
-            { icon: Activity, label: "总负债", value: totalLiabilities, tone: "outflow" as const },
-            { icon: Database, label: "高流动资产", value: liquidity.high, tone: "inflow" as const },
-            { icon: Layers3, label: "账户数", value: accounts.length, tone: "primary" as const, count: true },
+            { icon: Layers3, label: i18n.t("总资产"), value: totalAssets, tone: "primary" as const },
+            { icon: Activity, label: i18n.t("总负债"), value: totalLiabilities, tone: "outflow" as const },
+            { icon: Database, label: i18n.t("高流动资产"), value: liquidity.high, tone: "inflow" as const },
+            { icon: Layers3, label: i18n.t("账户数"), value: accounts.length, tone: "primary" as const, count: true },
           ].map((s, i) => (
             <div
               key={s.label}
@@ -163,7 +167,7 @@ export function WealthCockpit({
                 {s.count ? (
                   <span className="amt mt-0.5 block text-[15px] text-[var(--text-primary)]">
                     <AnimatedNumber value={s.value} format={(v) => String(Math.round(v))} />
-                    <span className="amt-frac ml-1 text-[10px]">个</span>
+                    <span className="amt-frac ml-1 text-[10px]">{i18n.t("个")}</span>
                   </span>
                 ) : (
                   <Amount value={s.value} cny tone={s.tone} animate className="mt-0.5 text-[15px]" />

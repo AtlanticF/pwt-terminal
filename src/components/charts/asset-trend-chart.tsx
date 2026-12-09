@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { TrendingUp } from "lucide-react"
@@ -22,11 +23,6 @@ import { cn } from "@/lib/utils"
 
 import type { MonthlyCloseRecord } from "@/data/types"
 
-const chartConfig = {
-  assets: { label: "总资产", color: "var(--color-chart-1)" },
-  liabilities: { label: "总负债", color: "var(--color-chart-5)" },
-  netAssets: { label: "净资产", color: "var(--color-chart-2)" },
-} satisfies ChartConfig
 
 export function AssetTrendChart({
   records,
@@ -35,6 +31,11 @@ export function AssetTrendChart({
   records: MonthlyCloseRecord[]
   className?: string
 }) {
+const chartConfig = {
+  assets: { label: i18n.t("总资产"), color: "var(--color-chart-1)" },
+  liabilities: { label: i18n.t("总负债"), color: "var(--color-chart-5)" },
+  netAssets: { label: i18n.t("净资产"), color: "var(--color-chart-2)" },
+} satisfies ChartConfig
   const data = useMemo(
     () =>
       [...records]
@@ -51,15 +52,15 @@ export function AssetTrendChart({
   return (
     <Card className={cn("flex flex-col", className)}>
       <CardHeader>
-        <CardTitle>资产变化趋势</CardTitle>
-        <CardDescription>基于月度扎账记录（元）</CardDescription>
+        <CardTitle>{i18n.t("资产变化趋势")}</CardTitle>
+        <CardDescription>{i18n.t("基于月度扎账记录（元）")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 items-center justify-center">
         {data.length === 0 ? (
           <EmptyState
             icon={TrendingUp}
-            title="还没有扎账记录"
-            description="完成月度扎账后，这里会展示资产、负债与净资产的变化趋势。"
+            title={i18n.t("还没有扎账记录")}
+            description={i18n.t("完成月度扎账后，这里会展示资产、负债与净资产的变化趋势。")}
             className="py-10"
           />
         ) : (
@@ -119,7 +120,7 @@ export function AssetTrendChart({
                 tickMargin={8}
                 width={48}
                 tickFormatter={(value) =>
-                  value >= 10000 ? `${Math.round(value / 10000)}万` : `${value}`
+                  value >= 10000 ? i18n.tpl("{0}万", Math.round(value / 10000)) : `${value}`
                 }
               />
               <ChartTooltip

@@ -3,6 +3,7 @@
 
 export const DEFAULT_API_BASE = "http://127.0.0.1:3001"
 export const API_BASE_STORAGE_KEY = "pwt_local_api_base"
+const DATA_DIR_CACHE_KEY = "pwt_local_data_dir"
 
 function normalizeBase(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, "")
@@ -38,4 +39,21 @@ export function clearApiBaseUrl(): void {
 /** 把 /api/xxx 拼成完整的本地服务地址 */
 export function buildApiUrl(path: string): string {
   return `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`
+}
+
+/** 上次成功探测到的数据目录，避免首帧显示「数据目录未知」 */
+export function getCachedDataDir(): string {
+  try {
+    return window.localStorage.getItem(DATA_DIR_CACHE_KEY) ?? ""
+  } catch {
+    return ""
+  }
+}
+
+export function cacheDataDir(value: string): void {
+  try {
+    window.localStorage.setItem(DATA_DIR_CACHE_KEY, value)
+  } catch {
+    // ignore
+  }
 }

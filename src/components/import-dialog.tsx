@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useRef, useState } from "react"
 import { FileText, FileUp } from "lucide-react"
 import { toast } from "sonner"
@@ -27,11 +28,6 @@ import {
   type ParsedImport,
 } from "@/lib/csv"
 
-const TEMPLATES = [
-  { label: "资产账单模板", download: downloadAssetTemplate },
-  { label: "负债账单模板", download: downloadLiabilityTemplate },
-  { label: "现金流模板", download: downloadCashFlowTemplate },
-]
 
 function sumCny(records: { cnyValue?: number; amount?: number }[]) {
   return records.reduce((sum, r) => sum + (r.cnyValue ?? r.amount ?? 0), 0)
@@ -48,6 +44,11 @@ export function ImportDialog({
   onImported: (parsed: ParsedImport) => void
   categories?: CashFlowCategories
 }) {
+const TEMPLATES = [
+  { label: i18n.t("资产账单模板"), download: downloadAssetTemplate },
+  { label: i18n.t("负债账单模板"), download: downloadLiabilityTemplate },
+  { label: i18n.t("现金流模板"), download: downloadCashFlowTemplate },
+]
   const [parsed, setParsed] = useState<ParsedImport | null>(null)
   const [fileName, setFileName] = useState("")
   const [error, setError] = useState("")
@@ -81,15 +82,15 @@ export function ImportDialog({
       if (count === 0) {
         setError(
           result.errors.length > 0
-            ? `没有解析到有效记录：${result.errors[0]}`
-            : "没有解析到有效记录，请检查文件内容或先下载模板查看格式。"
+            ? i18n.tpl("没有解析到有效记录：{0}", result.errors[0])
+            : i18n.t("没有解析到有效记录，请检查文件内容或先下载模板查看格式。")
         )
         setParsed(null)
       } else {
         setParsed(result)
       }
     } catch {
-      setError("读取文件失败，请确认是 UTF-8 编码的 CSV 文件。")
+      setError(i18n.t("读取文件失败，请确认是 UTF-8 编码的 CSV 文件。"))
       setParsed(null)
     }
     // 允许重复选择同一个文件
@@ -103,8 +104,8 @@ export function ImportDialog({
       await onImported(parsed)
       onOpenChange(false)
     } catch (err) {
-      setError(`导入失败：${err instanceof Error ? err.message : err}`)
-      toast.error("导入失败", {
+      setError(i18n.tpl("导入失败：{0}", err instanceof Error ? err.message : String(err)))
+      toast.error(i18n.t("导入失败"), {
         description: err instanceof Error ? err.message : String(err),
       })
     } finally {
@@ -130,10 +131,9 @@ export function ImportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>导入账单</DialogTitle>
+          <DialogTitle>{i18n.t("导入账单")}</DialogTitle>
           <DialogDescription>
-            先下载标准化模板，按格式填写后上传 CSV 文件，批量导入资产、负债或现金流记录。
-          </DialogDescription>
+            {i18n.t("先下载标准化模板，按格式填写后上传 CSV 文件，批量导入资产、负债或现金流记录。")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
@@ -160,11 +160,10 @@ export function ImportDialog({
           >
             <FileUp aria-hidden className="size-6 text-muted-foreground" />
             <span className={fileName ? "font-medium" : "text-muted-foreground"}>
-              {fileName || "点击选择 CSV 文件"}
+              {fileName || i18n.t("点击选择 CSV 文件")}
             </span>
             <span className="text-xs text-muted-foreground">
-              含「风险 / 流动性」按资产，含「类型」按现金流，其余按负债导入
-            </span>
+              {i18n.t("含「风险 / 流动性」按资产，含「类型」按现金流，其余按负债导入")}</span>
           </button>
           <input
             ref={fileRef}
@@ -177,7 +176,7 @@ export function ImportDialog({
           {error ? (
             <Alert variant="destructive">
               <FileUp aria-hidden />
-              <AlertTitle>无法导入</AlertTitle>
+              <AlertTitle>{i18n.t("无法导入")}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
@@ -185,42 +184,42 @@ export function ImportDialog({
           {parsed ? (
             <Card size="sm">
               <CardHeader>
-                <CardTitle>解析结果预览</CardTitle>
+                <CardTitle>{i18n.t("解析结果预览")}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-wrap gap-2">
                   {parsed.accounts.length > 0 ? (
                     <Badge variant="outline">
-                      资产 × {parsed.accounts.length}
+                      {i18n.t("资产 ×")} {parsed.accounts.length}
                     </Badge>
                   ) : null}
                   {parsed.liabilities.length > 0 ? (
                     <Badge variant="destructive">
-                      负债 × {parsed.liabilities.length}
+                      {i18n.t("负债 ×")} {parsed.liabilities.length}
                     </Badge>
                   ) : null}
                   {parsed.cashFlows.length > 0 ? (
                     <Badge variant="secondary">
-                      现金流 × {parsed.cashFlows.length}
+                      {i18n.t("现金流 ×")} {parsed.cashFlows.length}
                     </Badge>
                   ) : null}
                 </div>
 
                 <dl className="grid gap-2 text-xs sm:grid-cols-3">
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-muted-foreground">资产合计</dt>
+                    <dt className="text-muted-foreground">{i18n.t("资产合计")}</dt>
                     <dd className="font-medium tabular-nums">
                       <CNY value={sumCny(parsed.accounts)} />
                     </dd>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-muted-foreground">负债合计</dt>
+                    <dt className="text-muted-foreground">{i18n.t("负债合计")}</dt>
                     <dd className="font-medium tabular-nums">
                       <CNY value={sumCny(parsed.liabilities)} />
                     </dd>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-muted-foreground">流入 / 流出</dt>
+                    <dt className="text-muted-foreground">{i18n.t("流入 / 流出")}</dt>
                     <dd className="font-medium tabular-nums">
                       <CNY value={inflow} /> / <CNY value={outflow} />
                     </dd>
@@ -241,21 +240,21 @@ export function ImportDialog({
                         </>
                       ) : (
                         <>
-                          · {r.date} {r.type === "inflow" ? "流入" : "流出"}{" "}
+                          · {r.date} {r.type === "inflow" ? i18n.t("流入") : i18n.t("流出")}{" "}
                           {r.category} <CNY value={r.amount} />
                         </>
                       )}
                     </div>
                   ))}
                   {previewRows.length > 8 ? (
-                    <div>… 其余 {previewRows.length - 8} 条</div>
+                    <div>{i18n.t("… 其余")} {previewRows.length - 8} {i18n.t("条")}</div>
                   ) : null}
                 </div>
 
                 {parsed.errors.length > 0 ? (
                   <p className="text-xs text-destructive">
-                    {parsed.errors.length} 行被跳过：{parsed.errors[0]}
-                    {parsed.errors.length > 1 ? " 等" : ""}
+                    {parsed.errors.length} {i18n.t("行被跳过：")}{parsed.errors[0]}
+                    {parsed.errors.length > 1 ? i18n.t(" 等") : ""}
                   </p>
                 ) : null}
               </CardContent>
@@ -265,16 +264,14 @@ export function ImportDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {i18n.t("取消")}</Button>
           <Button onClick={handleConfirm} disabled={!parsed || submitting}>
             {submitting ? (
               <>
                 <Spinner data-icon="inline-start" />
-                正在导入…
-              </>
+                {i18n.t("正在导入…")}</>
             ) : (
-              "确认导入"
+              i18n.t("确认导入")
             )}
           </Button>
         </DialogFooter>

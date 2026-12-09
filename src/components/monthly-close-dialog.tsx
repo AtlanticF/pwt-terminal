@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
 
 import { DatePicker } from "@/components/date-picker"
@@ -135,16 +136,15 @@ export function MonthlyCloseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>月度扎账（按账户逐个扎）</DialogTitle>
+          <DialogTitle>{i18n.t("月度扎账（按账户逐个扎）")}</DialogTitle>
           <DialogDescription>
-            每月一次，对每个账户单独登记期末余额快照；与日常收支记账区分。
-          </DialogDescription>
+            {i18n.t("每月一次，对每个账户单独登记期末余额快照；与日常收支记账区分。")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="mc-month">扎账月份</FieldLabel>
+              <FieldLabel htmlFor="mc-month">{i18n.t("扎账月份")}</FieldLabel>
               <Input
                 id="mc-month"
                 type="month"
@@ -153,21 +153,20 @@ export function MonthlyCloseDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="mc-date">扎账日期</FieldLabel>
+              <FieldLabel htmlFor="mc-date">{i18n.t("扎账日期")}</FieldLabel>
               <DatePicker id="mc-date" value={date} onChange={setDate} />
             </Field>
           </div>
 
           <Field>
-            <FieldLabel>各账户期末余额（元，折合人民币）</FieldLabel>
+            <FieldLabel>{i18n.t("各账户期末余额（元，折合人民币）")}</FieldLabel>
             <FieldDescription>
-              已默认带出最后一次扎账金额，逐个核对后修改。
-            </FieldDescription>
+              {i18n.t("已默认带出最后一次扎账金额，逐个核对后修改。")}</FieldDescription>
             {accounts.length === 0 ? (
               <EmptyState
                 icon={Wallet}
-                title="还没有资产账户"
-                description="请先在「资产账户」中录入账户，再回来做月度扎账。"
+                title={i18n.t("还没有资产账户")}
+                description={i18n.t("请先在「资产账户」中录入账户，再回来做月度扎账。")}
                 className="py-8"
               />
             ) : (
@@ -182,7 +181,7 @@ export function MonthlyCloseDialog({
                       <Checkbox
                         id={`mc-account-${acc.id}`}
                         checked={checked}
-                        aria-label={`纳入扎账：${acc.name}`}
+                        aria-label={i18n.tpl("纳入扎账：{0}", acc.name)}
                         onCheckedChange={(next) =>
                           setIncluded((prev) => ({
                             ...prev,
@@ -206,7 +205,7 @@ export function MonthlyCloseDialog({
                       <Input
                         type="number"
                         inputMode="decimal"
-                        aria-label={`${acc.name} 期末余额`}
+                        aria-label={i18n.tpl("{0} 期末余额", acc.name)}
                         className="w-36 text-right tabular-nums"
                         value={amounts[acc.id] ?? ""}
                         disabled={!checked}
@@ -228,13 +227,13 @@ export function MonthlyCloseDialog({
             <Card size="sm">
               <CardContent className="flex flex-col gap-2">
                 <Alert>
-                  <AlertTitle>{month} 本月现金流参考</AlertTitle>
+                  <AlertTitle>{month} {i18n.t("本月现金流参考")}</AlertTitle>
                   <AlertDescription>
-                    流入 <CNY value={cashFlowStats.inflow} /> · 流出{" "}
-                    <CNY value={cashFlowStats.outflow} /> · 净{" "}
+                    {i18n.t("流入")} <CNY value={cashFlowStats.inflow} /> {i18n.t("· 流出")}{" "}
+                    <CNY value={cashFlowStats.outflow} /> {i18n.t("· 净")}{" "}
                     <CNY value={cashFlowStats.net} signed />
                     {!hasRecords
-                      ? " — 当月暂无现金流记录，可在「现金流」模块补录后再来扎账。"
+                      ? i18n.t(" — 当月暂无现金流记录，可在「现金流」模块补录后再来扎账。")
                       : ""}
                   </AlertDescription>
                 </Alert>
@@ -244,7 +243,7 @@ export function MonthlyCloseDialog({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="mc-assets">总资产（元）</FieldLabel>
+              <FieldLabel htmlFor="mc-assets">{i18n.t("总资产（元）")}</FieldLabel>
               <Input
                 id="mc-assets"
                 value={Math.round(totalAssets)}
@@ -253,7 +252,7 @@ export function MonthlyCloseDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="mc-liabilities">总负债（元）</FieldLabel>
+              <FieldLabel htmlFor="mc-liabilities">{i18n.t("总负债（元）")}</FieldLabel>
               <Input
                 id="mc-liabilities"
                 type="number"
@@ -264,7 +263,7 @@ export function MonthlyCloseDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="mc-net">净资产（元）</FieldLabel>
+              <FieldLabel htmlFor="mc-net">{i18n.t("净资产（元）")}</FieldLabel>
               <CopyableNumber value={netAssets} digits={2}>
                 <Input
                   id="mc-net"
@@ -277,10 +276,10 @@ export function MonthlyCloseDialog({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="mc-note">备注</FieldLabel>
+            <FieldLabel htmlFor="mc-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="mc-note"
-              placeholder="如：根据 8 月标准化账单录入"
+              placeholder={i18n.t("如：根据 8 月标准化账单录入")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -289,11 +288,9 @@ export function MonthlyCloseDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {i18n.t("取消")}</Button>
           <Button onClick={handleSubmit} disabled={!month || accounts.length === 0}>
-            保存扎账
-          </Button>
+            {i18n.t("保存扎账")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
