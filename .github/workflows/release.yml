@@ -1,0 +1,39 @@
+name: Release & Publish
+
+on:
+  push:
+    branches:
+      - main # 推送到主分支时触发
+
+permissions:
+  contents: write      # 用于创建 GitHub Release 和更新 CHANGELOG
+  pull-requests: write # 用于创建/更新 Release PR
+  id-token: write      # 用于 npm OIDC 免密发布与源码溯源
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          release-type: node
+
+  publish-npm:
+    needs: release-please
+    # 只有当 Release PR 被合并（即正式发版）时才执行发布
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run build --if-present
+      - run: npm test --if-present
+      - run: npm publish --access public
