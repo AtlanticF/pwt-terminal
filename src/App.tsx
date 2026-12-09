@@ -7,7 +7,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { LocalConnectionGuard } from "@/components/local-connection-guard"
 import { LocalServerStatusBadge } from "@/components/local-server-settings"
 import { useLocalServerContext } from "@/hooks/useLocalServer"
-import { WelcomeScreen } from "@/components/welcome-screen"
+import { OnboardingTour } from "@/components/onboarding-tour"
 import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
@@ -67,7 +67,6 @@ import {
   type ReconcileRecord,
 } from "@/data/types"
 import { buildReconcileMonths, needsReconcileAttention } from "@/lib/reconcile"
-import { buildOnboardingSteps } from "@/lib/onboarding"
 import { computeFamilyRiskWarnings } from "@/lib/family-risk"
 import {
   computeConcentration,
@@ -147,8 +146,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   const [editingLiability, setEditingLiability] =
     useState<LiabilityRecord | undefined>()
   const [view, setView] = useState<ViewKey>("overview")
-  const { seen: welcomeSeen, finish: finishWelcome, reopen: reopenWelcome } =
-    useWelcome()
+  const { tourActive, finish: finishWelcome, reopen: reopenWelcome } = useWelcome()
 
   useEffect(() => {
     let cancelled = false
@@ -611,19 +609,6 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     [view, familyPayments, familyDebts, locale]
   )
 
-  // 新手进度：完全由真实数据派生，用户做完一步自动亮一步
-  const onboardingSteps = useMemo(
-    () =>
-      buildOnboardingSteps({
-        welcomeSeen,
-        accountCount: accounts.length,
-        cashFlowCount: cashFlows.length,
-        closeCount: monthlyClose.length,
-        reconcileCount: reconciles.length,
-      }),
-    [welcomeSeen, accounts.length, cashFlows.length, monthlyClose.length, reconciles.length]
-  )
-
   // 侧边栏菜单项右侧的计数徽标；对账用红色提醒，口径与对账页「已对平」相反
   const monthNow = currentMonth()
   const pendingReconcile = useMemo(
@@ -807,11 +792,6 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     }
   }
 
-  // 首次进入先显示欢迎页（land page），确认后进入终端
-  if (!welcomeSeen) {
-    return <WelcomeScreen steps={onboardingSteps} onEnter={finishWelcome} />
-  }
-
   return (
     <SidebarProvider>
       <AppSidebar
@@ -875,14 +855,16 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" onClick={() => openEntry("asset")}>
+            <Button size="sm" data-tour="quick-entry" onClick={() => openEntry("asset")}>
               <Plus data-icon="inline-start" />
               {i18n.t("录入资产")}</Button>
             <Separator
               orientation="vertical"
               className="data-vertical:h-4 data-vertical:self-auto"
             />
-            <LocalServerStatusBadge />
+            <div data-tour="local-engine" className="inline-flex">
+              <LocalServerStatusBadge />
+            </div>
             <LanguageToggle />
             <ThemeToggle />
           </div>
@@ -953,6 +935,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         categories={cashFlowCategories}
         onSplit={handleSplitDone}
       />
+
+      <OnboardingTour active={tourActive} onComplete={finishWelcome} />
     </SidebarProvider>
   )
 }
