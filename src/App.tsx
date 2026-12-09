@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { LocalConnectionGuard } from "@/components/local-connection-guard"
 import { LocalServerStatusBadge } from "@/components/local-server-settings"
 import { useLocalServerContext } from "@/hooks/useLocalServer"
+import { OnboardingTour } from "@/components/onboarding-tour"
 import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
@@ -73,6 +74,7 @@ import {
   riskTotalAssets,
 } from "@/lib/risk"
 import { RiskAlertIndicator } from "@/components/risk-alert-indicator"
+import { useWelcome } from "@/hooks/use-welcome"
 import { currentMonth, todayDate } from "@/lib/datetime"
 import { latestAccountSnapshots } from "@/lib/snapshots"
 import {
@@ -144,6 +146,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   const [editingLiability, setEditingLiability] =
     useState<LiabilityRecord | undefined>()
   const [view, setView] = useState<ViewKey>("overview")
+  const { tourActive, finish: finishWelcome, reopen: reopenWelcome } = useWelcome()
+
   useEffect(() => {
     let cancelled = false
     fetchCashFlowCategories()
@@ -795,6 +799,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         onViewChange={setView}
         badges={navBadges}
         badgeTones={badgeTones}
+        onReopenWelcome={reopenWelcome}
         onQuickAdd={(target) => {
           setView(target)
           if (target === "accounts") openEntry("asset")
@@ -850,14 +855,16 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" onClick={() => openEntry("asset")}>
+            <Button size="sm" data-tour="quick-entry" onClick={() => openEntry("asset")}>
               <Plus data-icon="inline-start" />
               {i18n.t("录入资产")}</Button>
             <Separator
               orientation="vertical"
               className="data-vertical:h-4 data-vertical:self-auto"
             />
-            <LocalServerStatusBadge />
+            <div data-tour="local-engine" className="inline-flex">
+              <LocalServerStatusBadge />
+            </div>
             <LanguageToggle />
             <ThemeToggle />
           </div>
@@ -929,6 +936,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         onSplit={handleSplitDone}
       />
 
+      <OnboardingTour active={tourActive} onComplete={finishWelcome} />
     </SidebarProvider>
   )
 }

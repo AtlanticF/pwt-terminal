@@ -6,6 +6,7 @@ import {
   Download,
   Moon,
   Plus,
+  RotateCcw,
   Sun,
   Upload,
 } from "lucide-react"
@@ -58,6 +59,7 @@ export interface AppSidebarProps {
   onQuickAdd?: (view: ViewKey) => void
   onImport?: () => void
   onExport?: () => void
+  onReopenWelcome?: () => void
 }
 
 export function AppSidebar({
@@ -68,6 +70,7 @@ export function AppSidebar({
   onQuickAdd,
   onImport,
   onExport,
+  onReopenWelcome,
 }: AppSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const { dataDir } = useLocalServerContext()
@@ -127,6 +130,7 @@ export function AppSidebar({
                           <SidebarMenuButton
                             isActive={view === item.value}
                             tooltip={item.hint}
+                            data-tour={item.value === "ledger" ? "nav-ledger" : undefined}
                             onClick={() => handleSelect(item.value)}
                           >
                             <item.icon aria-hidden />
@@ -230,6 +234,11 @@ export function AppSidebar({
                   <DropdownMenuItem className="footer-menu-item" onSelect={onExport}>
                     <Download aria-hidden />
                     {i18n.t("导出备份")}</DropdownMenuItem>
+                  {onReopenWelcome ? (
+                    <DropdownMenuItem className="footer-menu-item" onSelect={onReopenWelcome}>
+                      <RotateCcw aria-hidden />
+                      {i18n.t("重新查看引导")}</DropdownMenuItem>
+                  ) : null}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <LanguageMenuItems />
