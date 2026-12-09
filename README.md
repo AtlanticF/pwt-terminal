@@ -73,6 +73,21 @@ npm install -g pwt-terminal
 pwt-terminal serve
 ```
 
+### Deploy the UI to Vercel
+
+The repository is connected to Vercel: every push to `main` creates a production deployment, other branches and PRs get preview deployments. Build settings live in `vercel.json` (Vite, `npm ci`, `npm run build`, output `dist/`).
+
+The deployed UI is static and expects your own local engine at `http://127.0.0.1:3001`. Keep the engine running on the same computer as the browser:
+
+```bash
+pwt-terminal serve
+# or: npm run build && npm run serve
+```
+
+If your engine listens on a different address, open the top-bar server status badge in the deployed UI and set the API base URL (stored in `localStorage` as `pwt_local_api_base`). The local engine echoes CORS origins and returns `Access-Control-Allow-Private-Network: true`, so a Vercel HTTPS page can talk to it. Chrome may show a one-time "allow local network access" permission prompt for loopback requests — accept it to connect.
+
+Never put a real API key in Vercel environment variables: AI keys stay in `~/.pwt-terminal/ai-config.json` on the machine running the engine.
+
 Custom data directory (priority: `--data-dir` > `PWT_DATA_DIR` > `~/.pwt-terminal/`):
 
 ```bash
