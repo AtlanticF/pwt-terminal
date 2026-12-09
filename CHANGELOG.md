@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.4.0...v1.5.0) (2026-12-09)
+
+
+### Features
+
+* **agent:** add get-started playbook and onboard Agent pill ([7949c08](https://github.com/AtlanticF/pwt-terminal/commit/7949c08a14ebfbc451b07f0844bc930ceb6e55a8))
+
+
+### Bug Fixes
+
+* **ui:** restore three-step overlay onboarding tour ([46eaff5](https://github.com/AtlanticF/pwt-terminal/commit/46eaff5d406792802214bed22f1b002dd1947d61))
+* **ui:** 恢复三步浮层引导 ([de1ff34](https://github.com/AtlanticF/pwt-terminal/commit/de1ff34920dcb61c98dd1c1d67422782f1a382e2))
+
 ## [1.4.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.3.0...v1.4.0) (2026-12-09)
 
 
