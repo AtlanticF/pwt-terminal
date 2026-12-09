@@ -1,9 +1,13 @@
 {
   "name": "pwt-terminal",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "bin": {
+    "pwt-terminal": "./server/cli.mjs"
+  },
   "scripts": {
+    "serve": "node server/cli.mjs serve",
     "dev": "concurrently -k -n api,web -c blue,green \"node server/index.mjs\" \"vite\"",
     "dev:api": "node server/index.mjs",
     "dev:web": "vite",

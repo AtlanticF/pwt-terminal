@@ -10,10 +10,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { request as httpRequest } from "node:http"
 import { request as httpsRequest } from "node:https"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
+import { AI_CONFIG_FILE, DATA_DIR } from "./config.mjs"
 
 export const ANALYSIS_SCHEMA_VERSION = 1
 
@@ -630,10 +629,9 @@ function fmt(n) {
 
 // —— LLM 调用与接入配置 ——
 // 配置优先级：界面保存（本次进程）> 环境变量 / server/.env > 界面保存（落盘文件）
-// 落盘文件：server/data/ai-config.json（不进版本库，和 db.json 同级）
+// 落盘文件：数据目录下的 ai-config.json（与 db.json 同级，不进版本库）
 
-const DATA_DIR = join(__dirname, "data")
-const CONFIG_FILE = join(DATA_DIR, "ai-config.json")
+const CONFIG_FILE = AI_CONFIG_FILE
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 const DEFAULT_MODEL = "deepseek-chat"

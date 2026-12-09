@@ -20,23 +20,11 @@ export default defineConfig({
     // 固定前端端口；strictPort 保证被占用时直接报错，而不是悄悄换成 5175
     port: 5174,
     strictPort: true,
-    // 忽略后端数据文件：每次保存都会写 db.json，
-    // 若不忽略会触发 Vite 整页刷新（视图被重置、表单状态丢失）
-    watch: {
-      ignored: ["**/server/data/**"],
-    },
-    proxy: {
-      "/api": "http://127.0.0.1:3001",
-    },
   },
   preview: {
     host: true,
     allowedHosts: true,
     port: 5174,
     strictPort: true,
-    // preview 不会继承 server.proxy，单独配一份，否则 npm run preview 时接口全 404
-    proxy: {
-      "/api": "http://127.0.0.1:3001",
-    },
   },
 })

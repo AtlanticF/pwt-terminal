@@ -3,16 +3,22 @@
 > 本地优先的个人财富终端 —— 资产、现金流、月度扎账与对账，一台机器上闭环。
 > 英文缩写 **PWT**，仓库与包名统一为 `pwt-terminal`。
 
-Vite + React 19 + TypeScript + Tailwind v4 + shadcn/ui，数据存本地 `server/data/db.json`，
-后端是零依赖的 `server/index.mjs`（端口 3001，Vite 通过 `/api` 代理）。
+架构：**云端静态 UI + 本地数据引擎**。前端是纯静态 Vite 构建产物，可部署到 Vercel；
+后端是零依赖的 Node 服务（`server/index.mjs`，默认端口 3001），数据只存在本机
+`~/.pwt-terminal/db.json` 与 `ai-config.json`。浏览器通过完整地址直连本机引擎，
+无需 Vite 代理；未启动本地服务时页面显示引导卡片，启动后 2 秒内自动进入，无需刷新。
 
 > [!IMPORTANT]
-> 数据文件 `server/data/db.json`、`server/data/ai-config.json`（含明文 API Key）
-> 已在 `.gitignore` 中排除，仓库里只有代码，没有任何真实账目或密钥。
-> 首次拉取后后端会自动生成空的 `db.json`。
+> 数据目录默认在用户主目录 `~/.pwt-terminal/`，不在代码仓库内；密钥文件含明文 API Key，
+> 仓库里没有任何真实账目。旧 `server/data/` 数据会在首次启动时自动复制迁移（原文件保留）。
+> 目录优先级：`--data-dir <path>` > `PWT_DATA_DIR` > `~/.pwt-terminal/`。
 
 ```bash
-npm run dev   # 同时起后端(3001) 与前端(5174)，浏览器打开 http://127.0.0.1:5174
+npm run dev                       # 同时起后端(3001) 与前端(5174)，打开 http://127.0.0.1:5174
+npm run build && npm run serve    # 离线单包：打开 http://127.0.0.1:3001 即可使用完整界面
+npx pwt-terminal serve            # 临时运行本地引擎（未发布时需 npm link）
+npm install -g pwt-terminal && pwt-terminal serve  # 全局安装后运行
+node server/index.mjs --data-dir ./custom-data     # 自定义数据目录
 ```
 
 ## 首次上手（欢迎页 + 上手进度）
@@ -67,7 +73,7 @@ cp -R docs/skills/pwt-api ~/.workbuddy/skills/pwt-api   # 安装到 WorkBuddy
 - **删除**：显示「N 笔 / 未使用」的使用量；删除时把在用流水自动转移到「其他收入 / 其他支出」
   （列表里没有「其他」时落到第一个分类），因此永远不会出现流水指向已删除分类
 - **恢复默认**：一键回到内置分类（已录入流水的分类名保持原样，不改写）
-- 分类存在 `server/data/db.json` 的 `cashFlowCategories`；为 `null` 即表示使用内置默认
+- 分类存在 `~/.pwt-terminal/db.json` 的 `cashFlowCategories`；为 `null` 即表示使用内置默认
 
 CSV 导入（导入账单 → 现金流模板）也按当前生效的自定义分类校验，
 不在清单里的分类会退回「其他收入 / 其他支出」。
@@ -119,7 +125,7 @@ PUT 可带 `rename: { type, from, to }`，返回 `renamed` 表示改写了多少
 - 每笔现金流出按 **必要 / 中等必要 / 非必要** 三档分级（结合备注语义）
 - 给出结余率、刚性现金、可压缩空间、分类拆解与「发现 / 风险 / 动作」
 - **月中未结束也能分析**：会按已过天数外推全月，并标注为阶段性快照
-- 结果按月份存在 `server/data/db.json` 的 `monthlyAnalyses` 里，可随时「重新分析」
+- 结果按月份存在 `~/.pwt-terminal/db.json` 的 `monthlyAnalyses` 里，可随时「重新分析」
 
 ### 接入大模型
 
@@ -127,7 +133,7 @@ PUT 可带 `rename: { type, from, to }`，返回 `renamed` 表示改写了多少
 
 1. **界面配置（推荐）**：现金流页右上角或月度分析卡片右上角的「AI 设置」，
    填写 BASE URL / 模型名 / API Key，点「发送 hello 测试」验证连通后保存。
-   配置写入 `server/data/ai-config.json`，立即生效，无需重启。
+   配置写入 `~/.pwt-terminal/ai-config.json`，立即生效，无需重启。
    API Key 只写本地，接口返回的永远是掩码（如 `sk-tes******abcd`）。
 2. **环境变量**：复制 `server/.env.example` 为 `server/.env` 并填写（重启后端生效）：
 

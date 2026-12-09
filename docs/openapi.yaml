@@ -57,7 +57,7 @@ paths:
     get:
       tags: [System]
       summary: 健康检查
-      description: 不读写数据文件，用于探活。
+      description: 不读写数据文件，用于探活；前端据此获取当前生效的数据目录。
       responses:
         "200":
           description: 服务在线
@@ -65,9 +65,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [ok]
+                required: [status, version, dataDir]
                 properties:
-                  ok: { type: boolean, const: true }
+                  status: { type: string, const: ok }
+                  version: { type: string, example: "1.0.0" }
+                  dataDir: { type: string, description: 当前生效的数据目录绝对路径 }
+                  ok: { type: boolean, const: true, description: 旧版兼容字段 }
 
   /api/state:
     get:

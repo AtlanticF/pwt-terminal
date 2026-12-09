@@ -1,12 +1,25 @@
-// 个人财务系统 — 本地 JSON 存储后端（零依赖）
-// 运行：node server/index.mjs
-// 数据文件：server/data/db.json（可随时查看 / 备份）
+// PWT — 本地数据引擎（零依赖）
+// 运行：node server/index.mjs [--data-dir <path>]，或 npx pwt-terminal serve
+// 数据目录：~/.pwt-terminal/（可通过 PWT_DATA_DIR / --data-dir 覆盖）
 
 import { createServer } from "node:http"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs"
+import { extname, join, resolve, sep } from "node:path"
 
+import {
+  DATA_DIR,
+  DATA_FILE,
+  DIST_DIR,
+  ENV_FILE,
+  ensureDataDir,
+} from "./config.mjs"
 import {
   aiConfig,
   analyzeMonth,
@@ -15,10 +28,6 @@ import {
   testConnection,
 } from "./analysis.mjs"
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const DATA_DIR = join(__dirname, "data")
-const DATA_FILE = join(DATA_DIR, "db.json")
-const ENV_FILE = join(__dirname, ".env")
 const PORT = Number(process.env.PORT || 3001)
 
 // —— 极简 .env 加载（零依赖）：只补充进程里缺失的变量 ——
@@ -252,9 +261,7 @@ function sendJson(res, status, payload) {
   const body = JSON.stringify(payload)
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    ...corsHeaders(res.pwtOrigin),
   })
   res.end(body)
 }
@@ -336,16 +343,80 @@ function previousMonths(db, month, limit = 3) {
     .reverse()
 }
 
+// —— 跨源与 PNA：云端静态页面直连本机数据引擎 ——
+// Origin 动态回显（无 Origin 时 *）；PNA 头解决 HTTPS 页面请求 127.0.0.1 的拦截。
+function corsHeaders(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin || "*",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Private-Network": "true",
+    Vary: "Origin",
+  }
+}
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".map": "application/json; charset=utf-8",
+}
+
+/** 离线单包兜底：非 /api 请求由 dist/ 提供静态文件，未命中回退 index.html */
+function serveStatic(pathname, res) {
+  const indexFile = join(DIST_DIR, "index.html")
+  if (!existsSync(indexFile)) {
+    res.writeHead(404, {
+      "Content-Type": "text/plain; charset=utf-8",
+      ...corsHeaders(res.pwtOrigin),
+    })
+    return res.end("PWT: 未找到 dist/，请先运行 npm run build，或使用 npm run dev 启动前端。")
+  }
+  let rel = decodeURIComponent(pathname).replace(/^\/+/, "")
+  if (!rel) rel = "index.html"
+  let file = resolve(DIST_DIR, rel)
+  if (file !== DIST_DIR && !file.startsWith(DIST_DIR + sep)) file = indexFile
+  if (!existsSync(file) || !statSync(file).isFile()) file = indexFile
+  res.writeHead(200, {
+    "Content-Type": MIME[extname(file).toLowerCase()] || "application/octet-stream",
+    ...corsHeaders(res.pwtOrigin),
+  })
+  return createReadStream(file).pipe(res)
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`)
   const path = url.pathname
+  // 每个响应独立记录来源，避免并发请求串头
+  res.pwtOrigin = req.headers.origin
 
   if (req.method === "OPTIONS") {
-    return sendJson(res, 204, {})
+    res.writeHead(204, corsHeaders(req.headers.origin))
+    return res.end()
   }
 
   if (path === "/api/health") {
-    return sendJson(res, 200, { ok: true })
+    return sendJson(res, 200, {
+      status: "ok",
+      version: "1.0.0",
+      dataDir: DATA_DIR,
+      ok: true,
+    })
+  }
+
+  if (!path.startsWith("/api/")) {
+    return serveStatic(path, res)
   }
 
   try {
@@ -879,6 +950,7 @@ const server = createServer(async (req, res) => {
         "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
+        ...corsHeaders(res.pwtOrigin),
       })
       const send = (event, data) =>
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
@@ -973,9 +1045,18 @@ const server = createServer(async (req, res) => {
 })
 
 server.listen(PORT, () => {
+  const migrated = ensureDataDir()
   ensureDataFile()
   // 历史流水没有记录时间字段，启动时按 id 里的时间戳补一次
   ensureRecordedAt()
-  console.log(`[finance] API 服务已启动：http://127.0.0.1:${PORT}`)
-  console.log(`[finance] 数据文件：${DATA_FILE}`)
+  console.log(`[PWT] Data directory: ${DATA_DIR}`)
+  if (migrated.length > 0) {
+    console.log(`[PWT] 已从旧目录迁移 ${migrated.length} 个数据文件（原文件保留）：`)
+    for (const file of migrated) console.log(`       ${file}`)
+  }
+  console.log(`[PWT] 数据文件：${DATA_FILE}`)
+  console.log(`[PWT] Local engine ready: http://127.0.0.1:${PORT}`)
+  if (existsSync(join(DIST_DIR, "index.html"))) {
+    console.log(`[PWT] 离线界面：http://127.0.0.1:${PORT}（dist/ 已构建）`)
+  }
 })

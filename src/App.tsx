@@ -3,6 +3,9 @@ import { Download, Ellipsis, Plus, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { LocalConnectionGuard } from "@/components/local-connection-guard"
+import { LocalServerStatusBadge } from "@/components/local-server-settings"
+import { useLocalServerContext } from "@/hooks/useLocalServer"
 import { WelcomeScreen } from "@/components/welcome-screen"
 import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
@@ -113,7 +116,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   family: { description: "家庭现金流出与由你代还的家庭债务档案", eyebrow: "MODULE 08 / FAMILY" },
 }
 
-export default function App() {
+export function PwtApp() {
+  const { dataDir } = useLocalServerContext()
   const [accounts, setAccounts] = useState<AssetAccount[]>([])
   const [liabilities, setLiabilities] = useState<LiabilityRecord[]>([])
   const [monthlyClose, setMonthlyClose] = useState<MonthlyCloseRecord[]>([])
@@ -877,6 +881,7 @@ export default function App() {
               orientation="vertical"
               className="data-vertical:h-4 data-vertical:self-auto"
             />
+            <LocalServerStatusBadge />
             <ThemeToggle />
           </div>
           </div>
@@ -906,7 +911,7 @@ export default function App() {
           <div className="rule-top flex items-center gap-2 pt-3 text-[10px] text-[var(--text-muted)]">
             <span className="inline-block size-1 rounded-full bg-[var(--finance-inflow)]" aria-hidden />
             <span className="eyebrow !text-[9px] normal-case tracking-normal">
-              本地持久化 · server/data/db.json · 录入即时生效
+              本地数据引擎 · {dataDir || "数据目录未知"} · 录入即时生效
             </span>
           </div>
         </main>
@@ -948,5 +953,14 @@ export default function App() {
         onSplit={handleSplitDone}
       />
     </SidebarProvider>
+  )
+}
+
+/** 外层守卫：未连接本地引擎时不挂载主应用，杜绝提前发出的业务请求 */
+export default function App() {
+  return (
+    <LocalConnectionGuard>
+      <PwtApp />
+    </LocalConnectionGuard>
   )
 }

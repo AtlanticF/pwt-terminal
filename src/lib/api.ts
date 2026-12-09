@@ -1,4 +1,5 @@
-// 前端 → 本地 JSON 存储后端的 API 封装
+// 前端 → 本地数据引擎的 API 封装（容器内路径，由 buildApiUrl 拼接完整地址）
+import { buildApiUrl } from "@/lib/api-config"
 import type {
   AiConfig,
   AiTestResult,
@@ -32,7 +33,7 @@ export interface FinanceState {
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(buildApiUrl(url), {
     headers: { "Content-Type": "application/json" },
     ...options,
   })
@@ -341,7 +342,9 @@ export function streamMonthAnalysis(
 ): Promise<MonthAnalysis> {
   return new Promise<MonthAnalysis>((resolve, reject) => {
     const source = new EventSource(
-      `/api/analysis/${encodeURIComponent(month)}/stream?force=${force ? "1" : "0"}`
+      buildApiUrl(
+        `/api/analysis/${encodeURIComponent(month)}/stream?force=${force ? "1" : "0"}`
+      )
     )
     let settled = false
     const done = (fn: () => void) => {
