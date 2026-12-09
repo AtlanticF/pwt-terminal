@@ -23,6 +23,12 @@ node server/index.mjs --data-dir ./custom-data     # 自定义数据目录
 
 界面语言可在顶栏或侧栏底部切换 **中文 / English**，选择保存在浏览器 `localStorage`。
 
+## 首次上手（三步浮层引导）
+
+- 本地引擎连接成功后，首次进入会在**真实界面上**弹出 3 步聚光灯引导：本地引擎 → 录入 → 月度扎账。
+- 完成或跳过后写入浏览器 `localStorage`（`pwt:welcome-seen`），默认不再重复出现。
+- 侧栏底部菜单 →「重新查看引导」可随时重播浮层引导。
+
 ## 给 Agent 接入：OpenAPI + Skill
 
 服务端接口按 **OpenAPI 3.1** 规范维护在 [`docs/openapi.yaml`](openapi.yaml)
