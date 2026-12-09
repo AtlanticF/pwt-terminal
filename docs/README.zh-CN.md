@@ -21,7 +21,12 @@ npm install -g pwt-terminal && pwt-terminal serve  # 全局安装后运行
 node server/index.mjs --data-dir ./custom-data     # 自定义数据目录
 ```
 
-界面语言可在顶栏或侧栏底部切换 **中文 / English**，选择保存在浏览器 `localStorage`。
+界面语言可在顶栏或侧栏底部切换 **中文 / English**；首次访问按浏览器语言偏好加载，选择保存在浏览器 `localStorage`。
+
+## 首次上手（三步浮层）
+
+- 本地引擎连接成功后，首次进入主界面会弹出 **3 步聚光灯浮层**（非全屏欢迎页）：本地引擎 → 录入 → 月度扎账。
+- 完成或跳过后写入 `pwt:welcome-seen`；侧栏「重新查看引导」可重播。
 
 ## 给 Agent 接入：OpenAPI + Skill
 
