@@ -7,10 +7,18 @@ export type Locale = "zh" | "en"
 
 export const LOCALE_STORAGE_KEY = "pwt:locale"
 
-/** 读取浏览器偏好：zh* → 中文，其它 → 英文。 */
+/** 读取浏览器偏好：按 languages 顺序匹配，zh* → 中文，否则默认英文。 */
 export function detectLocale(): Locale {
-  if (typeof navigator === "undefined") return "zh"
-  return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en"
+  if (typeof navigator === "undefined") return "en"
+  const candidates =
+    navigator.languages?.length > 0
+      ? navigator.languages
+      : [navigator.language].filter(Boolean)
+  for (const raw of candidates) {
+    const tag = String(raw).toLowerCase()
+    if (tag.startsWith("zh")) return "zh"
+  }
+  return "en"
 }
 
 /** 读取持久化语言，缺失时按浏览器偏好回退。 */
