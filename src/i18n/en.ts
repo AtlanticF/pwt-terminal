@@ -387,6 +387,11 @@ export const en: Record<string, string> = {
   "粘贴给你的 Agent": "Paste to Your Agent",
   "已复制 Agent 提示词": "Agent prompt copied",
   "Playbook：": "Playbook: ",
+  "不再显示底部 Agent 条？": "Hide the bottom Agent bar?",
+  "仍可在顶栏右侧通过小按钮打开接入提示与复制指引。":
+    "You can still open the setup prompt from the compact button in the top bar.",
+  "关闭 Agent 条": "Close Agent bar",
+  "不再显示": "Don't show again",
   "弹性缓冲": "Flexible buffer",
   "当前": "Current",
   "当前是内置默认分类": "Using built-in default categories",

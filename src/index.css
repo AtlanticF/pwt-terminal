@@ -326,6 +326,19 @@
   0%, 100% { opacity: 0.3; }
   50% { opacity: 1; }
 }
+@keyframes pwt-agent-glow {
+  0%, 100% {
+    border-color: var(--border-active);
+    box-shadow: 0 4px 24px color-mix(in srgb, var(--finance-inflow) 8%, transparent);
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--finance-inflow) 55%, var(--border-active));
+    box-shadow: 0 4px 28px color-mix(in srgb, var(--finance-inflow) 22%, transparent);
+  }
+}
+.animate-pwt-agent-glow {
+  animation: pwt-agent-glow 2.2s ease-in-out infinite;
+}
 
 /* 左下角菜单：展开入场 + 菜单项 hover 微位移 */
 @keyframes pwt-menu-in {
