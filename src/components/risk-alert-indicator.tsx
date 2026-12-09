@@ -28,13 +28,13 @@ export function RiskAlertIndicator({ warnings }: { warnings: RiskWarning[] }) {
               type="button"
               aria-label={`${warnings.length} 条风险提示`}
               className={cn(
-                "focus-ring relative flex h-9 items-center gap-1.5 border px-2.5 text-[11px] font-semibold transition-colors",
+                "focus-ring relative flex h-7 items-center gap-1 border px-2 text-[10px] font-semibold transition-colors",
                 tone === "danger"
                   ? "border-[var(--finance-outflow)]/50 text-[var(--finance-outflow)] hover:bg-[var(--finance-outflow)]/10"
                   : "border-[var(--finance-warning)]/50 text-[var(--finance-warning)] hover:bg-[var(--finance-warning)]/10"
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              <Icon className="size-3.5" aria-hidden />
               <span className="amt">{warnings.length}</span>
             </button>
           </PopoverTrigger>

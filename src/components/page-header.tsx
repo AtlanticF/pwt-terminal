@@ -2,6 +2,8 @@ export interface PageHeaderProps {
   title: string
   description?: string
   actions?: React.ReactNode
+  /** 紧贴标题文字右侧渲染（如风险提示 icon） */
+  titleSuffix?: React.ReactNode
   eyebrow?: string
 }
 
@@ -10,6 +12,7 @@ export function PageHeader({
   title,
   description,
   actions,
+  titleSuffix,
   eyebrow = "MODULE / PERSONAL FINANCE",
 }: PageHeaderProps) {
   return (
@@ -19,9 +22,14 @@ export function PageHeader({
           <span className="inline-block h-px w-6 bg-[var(--text-muted)]" aria-hidden />
           {eyebrow}
         </div>
-        <h1 className="text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-[var(--text-primary)]">
-          {title}
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-[var(--text-primary)]">
+            {title}
+          </h1>
+          {titleSuffix ? (
+            <div className="flex items-center">{titleSuffix}</div>
+          ) : null}
+        </div>
         {description ? (
           <p className="mt-1 max-w-[70ch] text-[12px] leading-relaxed text-[var(--text-secondary)]">
             {description}

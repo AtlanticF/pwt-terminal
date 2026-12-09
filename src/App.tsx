@@ -879,7 +879,7 @@ export default function App() {
               title={navItem.label}
               description={VIEW_META[view].description}
               eyebrow={VIEW_META[view].eyebrow}
-              actions={
+              titleSuffix={
                 view === "risk" ? (
                   <RiskAlertIndicator warnings={riskWarnings} />
                 ) : undefined
