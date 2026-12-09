@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** add version and update subcommands ([64df536](https://github.com/AtlanticF/pwt-terminal/commit/64df536fdc73a7d1a2dea1c9564dbb2559ee7fd4))
+* **cli:** pwt-terminal version 与 update ([b1d51f3](https://github.com/AtlanticF/pwt-terminal/commit/b1d51f3cbfa655eeb4223a6887367726349d1b55))
+
 ## [1.3.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.2.0...v1.3.0) (2026-12-09)
 
 
