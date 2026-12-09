@@ -326,3 +326,41 @@
   0%, 100% { opacity: 0.3; }
   50% { opacity: 1; }
 }
+
+/* 左下角菜单：展开入场 + 菜单项 hover 微位移 */
+@keyframes pwt-menu-in {
+  from { opacity: 0; transform: translateY(5px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.footer-menu-content[data-state="open"] {
+  animation: pwt-menu-in 170ms ease-out;
+}
+.footer-menu-item {
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out,
+    padding-left 150ms ease-out;
+}
+.footer-menu-item svg {
+  transition: transform 150ms ease-out;
+}
+.footer-menu-item:hover,
+.footer-menu-item[data-highlighted],
+.footer-menu-item:focus-visible {
+  transform: translateX(2px);
+  padding-left: 0.625rem;
+  background-color: var(--bg-elevated);
+}
+.footer-menu-item:hover svg,
+.footer-menu-item[data-highlighted] svg,
+.footer-menu-item:focus-visible svg {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-menu-content[data-state="open"],
+  .footer-menu-item,
+  .footer-menu-item svg {
+    animation: none;
+    transition: none;
+  }
+}

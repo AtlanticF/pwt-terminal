@@ -194,7 +194,7 @@ export function AppSidebar({
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  className="group data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   <div className="bg-sidebar-border text-sidebar-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                     <Database aria-hidden className="size-4" />
@@ -205,13 +205,16 @@ export function AppSidebar({
                       {dataDir || "~/.pwt-terminal"}
                     </span>
                   </div>
-                  <ChevronsUpDown aria-hidden className="ml-auto size-4" />
+                  <ChevronsUpDown
+                    aria-hidden
+                    className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
+                  />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 side="top"
                 align="start"
-                className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                className="footer-menu-content w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
               >
                 <DropdownMenuLabel className="text-muted-foreground p-0 font-normal">
                   <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
@@ -225,14 +228,14 @@ export function AppSidebar({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onSelect={onImport}>
+                  <DropdownMenuItem className="footer-menu-item" onSelect={onImport}>
                     <Upload aria-hidden />
                     {i18n.t("导入账单")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={onExport}>
+                  <DropdownMenuItem className="footer-menu-item" onSelect={onExport}>
                     <Download aria-hidden />
                     {i18n.t("导出备份")}</DropdownMenuItem>
                   {onReopenWelcome ? (
-                    <DropdownMenuItem onSelect={onReopenWelcome}>
+                    <DropdownMenuItem className="footer-menu-item" onSelect={onReopenWelcome}>
                       <RotateCcw aria-hidden />
                       {i18n.t("重新查看引导")}</DropdownMenuItem>
                   ) : null}
@@ -257,10 +260,10 @@ function LanguageMenuItems() {
 
   return (
     <DropdownMenuGroup>
-      <DropdownMenuItem onSelect={() => setLocale("zh")}>
+      <DropdownMenuItem className="footer-menu-item" onSelect={() => setLocale("zh")}>
         {i18n.t("中文")}{locale === "zh" ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => setLocale("en")}>
+      <DropdownMenuItem className="footer-menu-item" onSelect={() => setLocale("en")}>
         English
         {locale === "en" ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
@@ -275,11 +278,11 @@ function ThemeMenuItems() {
 
   return (
     <DropdownMenuGroup>
-      <DropdownMenuItem onSelect={() => setTheme("light")}>
+      <DropdownMenuItem className="footer-menu-item" onSelect={() => setTheme("light")}>
         <Sun aria-hidden />
         {i18n.t("浅色主题")}{!isDark ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => setTheme("dark")}>
+      <DropdownMenuItem className="footer-menu-item" onSelect={() => setTheme("dark")}>
         <Moon aria-hidden />
         {i18n.t("深色主题")}{isDark ? <span className="ml-auto text-xs">{i18n.t("当前")}</span> : null}
       </DropdownMenuItem>
