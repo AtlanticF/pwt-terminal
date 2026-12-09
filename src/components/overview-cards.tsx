@@ -17,8 +17,8 @@ interface OverviewCardsProps {
   netAssets: number
   debtRatio: number
   receivablesBook: number
-  motherReceivable: number
-  motherEstimate: number
+  familyReceivable: number
+  familyEstimate: number
   friendBalance: number
   friendEstimate: number
 }
@@ -29,14 +29,14 @@ export function OverviewCards({
   netAssets,
   debtRatio,
   receivablesBook,
-  motherReceivable,
-  motherEstimate,
+  familyReceivable,
+  familyEstimate,
   friendBalance,
   friendEstimate,
 }: OverviewCardsProps) {
   // 审慎口径：把债权按保守可回收率折算
   const prudentAssets =
-    totalAssets - receivablesBook + motherEstimate + friendEstimate
+    totalAssets - receivablesBook + familyEstimate + friendEstimate
   const prudentNetAssets = prudentAssets - totalLiabilities
   const riskGap = netAssets - prudentNetAssets
 
@@ -80,7 +80,7 @@ export function OverviewCards({
       value: <CNY value={prudentNetAssets} />,
       description: (
         <>
-          对母亲按 <CNY value={motherEstimate} />、朋友按 <CNY value={friendEstimate} />{" "}
+          家庭债务按 <CNY value={familyEstimate} />、朋友按 <CNY value={friendEstimate} />{" "}
           可回收
           {riskGap > 0 ? (
             <>
@@ -106,7 +106,7 @@ export function OverviewCards({
       value: <CNY value={receivablesBook} />,
       description: (
         <>
-          对母亲 <CNY value={motherReceivable} /> · 朋友 <CNY value={friendBalance} />
+          家庭债务 <CNY value={familyReceivable} /> · 朋友 <CNY value={friendBalance} />
           ，勿视为随时可用现金
         </>
       ),

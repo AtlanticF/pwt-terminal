@@ -53,7 +53,7 @@ const EMPTY_DB = {
   monthlyClose: [],
   familyPayments: [],
   friendReceivables: [],
-  motherDebts: [],
+  familyDebts: [],
   cashFlows: [],
   accountTxns: [],
   reconciles: [],
@@ -187,21 +187,47 @@ function ensureDataFile() {
   }
 }
 
+/**
+ * 旧版家庭债务数据迁移：
+ * - motherDebts → familyDebts，并补齐来源人/亲属关系空字段（由用户在界面补全）
+ * - 家庭流水的旧类型「代母偿债」→「代偿家庭债务」
+ * 首次写库后即以新口径落盘。
+ */
+function normalizeFamilyData(db) {
+  const debts = Array.isArray(db.familyDebts)
+    ? db.familyDebts
+    : Array.isArray(db.motherDebts)
+      ? db.motherDebts
+      : []
+  return {
+    familyDebts: debts.map((d) => ({
+      ...d,
+      sourcePerson: typeof d?.sourcePerson === "string" ? d.sourcePerson : "",
+      relationship: typeof d?.relationship === "string" ? d.relationship : "",
+    })),
+    familyPayments: (Array.isArray(db.familyPayments) ? db.familyPayments : []).map(
+      (p) =>
+        p?.kind === "代母偿债" ? { ...p, kind: "代偿家庭债务" } : p
+    ),
+  }
+}
+
 function readDB() {
   ensureDataFile()
   try {
     const db = JSON.parse(readFileSync(DATA_FILE, "utf-8"))
+    const family = normalizeFamilyData(db)
     return {
       accounts: Array.isArray(db.accounts) ? db.accounts : [],
       liabilities: Array.isArray(db.liabilities) ? db.liabilities : [],
       monthlyClose: (Array.isArray(db.monthlyClose) ? db.monthlyClose : []).map(
         (r) => ({ ...r, entries: Array.isArray(r.entries) ? r.entries : [] })
       ),
-      familyPayments: Array.isArray(db.familyPayments) ? db.familyPayments : [],
+      familyPayments: family.familyPayments,
       friendReceivables: (
         Array.isArray(db.friendReceivables) ? db.friendReceivables : []
       ).map((r) => ({ ...r, repayments: Array.isArray(r.repayments) ? r.repayments : [] })),
-      motherDebts: Array.isArray(db.motherDebts) ? db.motherDebts : [],
+      familyDebts: family.familyDebts,
       cashFlows: (Array.isArray(db.cashFlows) ? db.cashFlows : []).map((r) =>
         r && typeof r.recordedAt === "string" && r.recordedAt
           ? r
@@ -463,7 +489,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { deleted: before - db.monthlyClose.length })
     }
 
-    // —— 家庭风险附表（代母偿债 / 家庭日常支持） ——
+    // —— 家庭风险附表（代偿家庭债务 / 家庭日常支持） ——
     if (req.method === "POST" && path === "/api/family-payments") {
       const body = await readBody(req)
       if (!body || !body.id || !body.month || typeof body.amount !== "number") {
@@ -481,41 +507,51 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { deleted: before - db.familyPayments.length })
     }
 
-    // —— 母亲的债务档案（不在本人名下，但每月代母偿债的来源） ——
-    if (req.method === "POST" && path === "/api/mother-debts") {
+    // —— 家庭债务档案（不在本人名下，由本人代还；旧路径 mother-debts 兼容保留） ——
+    const isFamilyDebtPath =
+      path === "/api/family-debts" || path === "/api/mother-debts"
+    const isFamilyDebtIdPath =
+      path.startsWith("/api/family-debts/") ||
+      path.startsWith("/api/mother-debts/")
+    const validFamilyDebt = (body) =>
+      body &&
+      body.id &&
+      typeof body.sourcePerson === "string" &&
+      body.sourcePerson.trim() &&
+      typeof body.relationship === "string" &&
+      body.relationship.trim() &&
+      body.creditor &&
+      typeof body.principal === "number"
+
+    if (req.method === "POST" && isFamilyDebtPath) {
       const body = await readBody(req)
-      if (
-        !body ||
-        !body.id ||
-        !body.creditor ||
-        typeof body.principal !== "number"
-      ) {
-        return sendJson(res, 400, { error: "缺少必要字段（债权人 / 本金）" })
+      if (!validFamilyDebt(body)) {
+        return sendJson(res, 400, { error: "缺少必要字段（来源人 / 亲属关系 / 债权人 / 本金）" })
       }
-      db.motherDebts.unshift(body)
+      db.familyDebts.unshift(body)
       writeDB(db)
       return sendJson(res, 201, body)
     }
-    if (req.method === "PUT" && path.startsWith("/api/mother-debts/")) {
+    if (req.method === "PUT" && isFamilyDebtIdPath) {
       const id = parseId(url)
       const body = await readBody(req)
-      if (!body || !body.id || !body.creditor) {
-        return sendJson(res, 400, { error: "缺少必要字段" })
+      if (!validFamilyDebt(body)) {
+        return sendJson(res, 400, { error: "缺少必要字段（来源人 / 亲属关系 / 债权人）" })
       }
-      const index = db.motherDebts.findIndex((d) => d.id === id)
+      const index = db.familyDebts.findIndex((d) => d.id === id)
       if (index === -1) {
         return sendJson(res, 404, { error: "记录不存在" })
       }
-      db.motherDebts[index] = body
+      db.familyDebts[index] = body
       writeDB(db)
       return sendJson(res, 200, body)
     }
-    if (req.method === "DELETE" && path.startsWith("/api/mother-debts/")) {
+    if (req.method === "DELETE" && isFamilyDebtIdPath) {
       const id = parseId(url)
-      const before = db.motherDebts.length
-      db.motherDebts = db.motherDebts.filter((d) => d.id !== id)
+      const before = db.familyDebts.length
+      db.familyDebts = db.familyDebts.filter((d) => d.id !== id)
       writeDB(db)
-      return sendJson(res, 200, { deleted: before - db.motherDebts.length })
+      return sendJson(res, 200, { deleted: before - db.familyDebts.length })
     }
 
     // —— 朋友应收债权（其他应收款-朋友） ——

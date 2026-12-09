@@ -9,7 +9,7 @@
 | `monthlyClose` | MonthlyCloseRecord[] | Yes |  |
 | `familyPayments` | FamilyPayment[] | Yes |  |
 | `friendReceivables` | FriendReceivable[] | Yes |  |
-| `motherDebts` | MotherDebt[] | Yes |  |
+| `familyDebts` | FamilyDebt[] | Yes |  |
 | `cashFlows` | CashFlowRecord[] | Yes |  |
 | `accountTxns` | AccountTxn[] | Yes |  |
 | `reconciles` | ReconcileRecord[] | Yes |  |

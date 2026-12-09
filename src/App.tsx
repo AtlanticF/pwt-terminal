@@ -57,11 +57,12 @@ import {
   type FriendReceivable,
   type LiabilityRecord,
   type MonthlyCloseRecord,
-  type MotherDebt,
+  type FamilyDebt,
   type ReconcileRecord,
 } from "@/data/types"
 import { buildReconcileMonths, needsReconcileAttention } from "@/lib/reconcile"
 import { buildOnboardingSteps } from "@/lib/onboarding"
+import { computeFamilyRiskWarnings } from "@/lib/family-risk"
 import {
   computeConcentration,
   computeRiskWarnings,
@@ -79,7 +80,7 @@ import {
   createFriendReceivable,
   createLiability,
   createMonthlyClose,
-  createMotherDebt,
+  createFamilyDebt,
   deleteAccount,
   deleteAccountTxn,
   deleteCashFlow,
@@ -87,7 +88,7 @@ import {
   deleteFriendReceivable,
   deleteLiability,
   deleteMonthlyClose,
-  deleteMotherDebt,
+  deleteFamilyDebt,
   fetchCashFlowCategories,
   fetchState,
   importRecords,
@@ -97,7 +98,7 @@ import {
   updateCashFlow,
   updateFriendReceivable,
   updateLiability,
-  updateMotherDebt,
+  updateFamilyDebt,
 } from "@/lib/api"
 
 /** 每个视图的标题、副标题与编辑式眉标编号 */
@@ -109,7 +110,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   ledger: { description: "每月一次，按账户登记期末余额快照", eyebrow: "MODULE 05 / CLOSING" },
   reconcile: { description: "环比净资产是否等于现金流净额加上账户收支净额", eyebrow: "MODULE 06 / RECONCILE" },
   receivables: { description: "朋友欠款的账面原值与可回收评估", eyebrow: "MODULE 07 / CLAIMS" },
-  family: { description: "家庭现金流出与母亲的债务档案", eyebrow: "MODULE 08 / FAMILY" },
+  family: { description: "家庭现金流出与由你代还的家庭债务档案", eyebrow: "MODULE 08 / FAMILY" },
 }
 
 export default function App() {
@@ -118,7 +119,7 @@ export default function App() {
   const [monthlyClose, setMonthlyClose] = useState<MonthlyCloseRecord[]>([])
   const [familyPayments, setFamilyPayments] = useState<FamilyPayment[]>([])
   const [friendReceivables, setFriendReceivables] = useState<FriendReceivable[]>([])
-  const [motherDebts, setMotherDebts] = useState<MotherDebt[]>([])
+  const [familyDebts, setFamilyDebts] = useState<FamilyDebt[]>([])
   const [cashFlows, setCashFlows] = useState<CashFlowRecord[]>([])
   const [accountTxns, setAccountTxns] = useState<AccountTxn[]>([])
   const [reconciles, setReconciles] = useState<ReconcileRecord[]>([])
@@ -158,7 +159,7 @@ export default function App() {
         setMonthlyClose(state.monthlyClose)
         setFamilyPayments(state.familyPayments ?? [])
         setFriendReceivables(state.friendReceivables ?? [])
-        setMotherDebts(state.motherDebts ?? [])
+        setFamilyDebts(state.familyDebts ?? [])
         setCashFlows(state.cashFlows ?? [])
         setAccountTxns(state.accountTxns ?? [])
         setReconciles(state.reconciles ?? [])
@@ -178,10 +179,10 @@ export default function App() {
   }, [])
 
   // —— 应收债权汇总 ——
-  const motherReceivable = useMemo(
+  const familyReceivable = useMemo(
     () =>
       familyPayments
-        .filter((p) => p.kind === "代母偿债")
+        .filter((p) => p.kind === "代偿家庭债务")
         .reduce((sum, p) => sum + p.amount, 0),
     [familyPayments]
   )
@@ -198,7 +199,7 @@ export default function App() {
     return { original, repaid, estimate, balance: original - repaid }
   }, [friendReceivables])
 
-  const receivablesBook = motherReceivable + friendStats.balance
+  const receivablesBook = familyReceivable + friendStats.balance
 
   const snapshots = useMemo(
     () => latestAccountSnapshots(monthlyClose),
@@ -382,31 +383,31 @@ export default function App() {
     }
   }
 
-  // —— 母亲的债务档案 ——
-  async function handleAddMotherDebt(debt: MotherDebt) {
+  // —— 家庭债务档案 ——
+  async function handleAddFamilyDebt(debt: FamilyDebt) {
     try {
-      await createMotherDebt(debt)
-      setMotherDebts((prev) => [debt, ...prev])
+      await createFamilyDebt(debt)
+      setFamilyDebts((prev) => [debt, ...prev])
       toast.success("债务档案已新增", { description: debt.creditor })
     } catch (err) {
       reportError("保存")(err)
     }
   }
 
-  async function handleUpdateMotherDebt(debt: MotherDebt) {
+  async function handleUpdateFamilyDebt(debt: FamilyDebt) {
     try {
-      await updateMotherDebt(debt)
-      setMotherDebts((prev) => prev.map((d) => (d.id === debt.id ? debt : d)))
+      await updateFamilyDebt(debt)
+      setFamilyDebts((prev) => prev.map((d) => (d.id === debt.id ? debt : d)))
       toast.success("债务档案已更新", { description: debt.creditor })
     } catch (err) {
       reportError("更新")(err)
     }
   }
 
-  async function handleDeleteMotherDebt(id: string) {
+  async function handleDeleteFamilyDebt(id: string) {
     try {
-      await deleteMotherDebt(id)
-      setMotherDebts((prev) => prev.filter((d) => d.id !== id))
+      await deleteFamilyDebt(id)
+      setFamilyDebts((prev) => prev.filter((d) => d.id !== id))
       toast.success("债务档案已删除")
     } catch (err) {
       reportError("删除")(err)
@@ -533,7 +534,7 @@ export default function App() {
     setMonthlyClose(state.monthlyClose)
     setFamilyPayments(state.familyPayments ?? [])
     setFriendReceivables(state.friendReceivables ?? [])
-    setMotherDebts(state.motherDebts ?? [])
+    setFamilyDebts(state.familyDebts ?? [])
     setCashFlows(state.cashFlows ?? [])
     setAccountTxns(state.accountTxns ?? [])
     setReconciles(state.reconciles ?? [])
@@ -590,6 +591,15 @@ export default function App() {
     )
   }, [view, accounts, receivablesBook])
 
+  // 家庭债务风险：同样挂在「家庭风险」页头标题右侧
+  const familyWarnings = useMemo(
+    () =>
+      view === "family"
+        ? computeFamilyRiskWarnings(familyPayments, familyDebts)
+        : [],
+    [view, familyPayments, familyDebts]
+  )
+
   // 新手进度：完全由真实数据派生，用户做完一步自动亮一步
   const onboardingSteps = useMemo(
     () =>
@@ -624,7 +634,7 @@ export default function App() {
       ledger: monthlyClose.length,
       reconcile: pendingReconcile,
       receivables: friendReceivables.length,
-      family: familyPayments.length + motherDebts.length,
+      family: familyPayments.length + familyDebts.length,
     }
   }, [
     accounts,
@@ -635,7 +645,7 @@ export default function App() {
     monthlyClose,
     friendReceivables,
     familyPayments,
-    motherDebts,
+    familyDebts,
   ])
   const badgeTones = useMemo<Partial<Record<ViewKey, "alert">>>(
     () => (pendingReconcile > 0 ? { reconcile: "alert" } : {}),
@@ -747,12 +757,12 @@ export default function App() {
         return (
           <FamilyRisk
             payments={familyPayments}
-            motherDebts={motherDebts}
+            familyDebts={familyDebts}
             onAdd={handleAddFamilyPayment}
             onDelete={handleDeleteFamilyPayment}
-            onSaveDebt={handleAddMotherDebt}
-            onUpdateDebt={handleUpdateMotherDebt}
-            onDeleteDebt={handleDeleteMotherDebt}
+            onSaveDebt={handleAddFamilyDebt}
+            onUpdateDebt={handleUpdateFamilyDebt}
+            onDeleteDebt={handleDeleteFamilyDebt}
           />
         )
       case "risk":
@@ -882,6 +892,12 @@ export default function App() {
               titleSuffix={
                 view === "risk" ? (
                   <RiskAlertIndicator warnings={riskWarnings} />
+                ) : view === "family" ? (
+                  <RiskAlertIndicator
+                    warnings={familyWarnings}
+                    label="家庭债务风险提示"
+                    tooltipLabel="家庭债务风险提示"
+                  />
                 ) : undefined
               }
             />

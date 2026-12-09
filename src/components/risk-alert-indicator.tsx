@@ -10,10 +10,18 @@ import { cn } from "@/lib/utils"
 import type { RiskWarning } from "@/lib/risk"
 
 /**
- * 风险分析标题右侧的警示指示器：
+ * 页头标题右侧的警示指示器（风险分析 / 家庭风险共用）：
  * 无警示时不渲染；有警示时用 icon + 计数，hover 出摘要，点击展开完整清单。
  */
-export function RiskAlertIndicator({ warnings }: { warnings: RiskWarning[] }) {
+export function RiskAlertIndicator({
+  warnings,
+  label = "风险提示",
+  tooltipLabel,
+}: {
+  warnings: RiskWarning[]
+  label?: string
+  tooltipLabel?: string
+}) {
   if (warnings.length === 0) return null
   const dangerCount = warnings.filter((w) => w.danger).length
   const tone = dangerCount > 0 ? "danger" : "warning"
@@ -26,7 +34,7 @@ export function RiskAlertIndicator({ warnings }: { warnings: RiskWarning[] }) {
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label={`${warnings.length} 条风险提示`}
+              aria-label={`${warnings.length} 条${label}`}
               className={cn(
                 "focus-ring relative flex h-7 items-center gap-1 border px-2 text-[10px] font-semibold transition-colors",
                 tone === "danger"
@@ -40,7 +48,8 @@ export function RiskAlertIndicator({ warnings }: { warnings: RiskWarning[] }) {
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          {tone === "danger" ? "风险警示" : "集中度提示"} · {warnings.length} 条，点击查看
+          {tooltipLabel ?? (tone === "danger" ? "风险警示" : "集中度提示")} ·{" "}
+          {warnings.length} 条，点击查看
         </TooltipContent>
       </Tooltip>
 

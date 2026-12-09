@@ -12,11 +12,11 @@ import type {
   CashFlowType,
   ReconcileRecord,
   CashFlowRecord,
+  FamilyDebt,
   FamilyPayment,
   FriendReceivable,
   LiabilityRecord,
   MonthlyCloseRecord,
-  MotherDebt,
 } from "@/data/types"
 
 export interface FinanceState {
@@ -25,7 +25,7 @@ export interface FinanceState {
   monthlyClose: MonthlyCloseRecord[]
   familyPayments: FamilyPayment[]
   friendReceivables: FriendReceivable[]
-  motherDebts: MotherDebt[]
+  familyDebts: FamilyDebt[]
   cashFlows: CashFlowRecord[]
   accountTxns: AccountTxn[]
   reconciles: ReconcileRecord[]
@@ -177,16 +177,16 @@ export async function deleteFriendReceivable(id: string): Promise<void> {
   })
 }
 
-export async function createMotherDebt(debt: MotherDebt): Promise<MotherDebt> {
-  return request<MotherDebt>("/api/mother-debts", {
+export async function createFamilyDebt(debt: FamilyDebt): Promise<FamilyDebt> {
+  return request<FamilyDebt>("/api/family-debts", {
     method: "POST",
     body: JSON.stringify(debt),
   })
 }
 
-export async function updateMotherDebt(debt: MotherDebt): Promise<MotherDebt> {
-  return request<MotherDebt>(
-    `/api/mother-debts/${encodeURIComponent(debt.id)}`,
+export async function updateFamilyDebt(debt: FamilyDebt): Promise<FamilyDebt> {
+  return request<FamilyDebt>(
+    `/api/family-debts/${encodeURIComponent(debt.id)}`,
     {
       method: "PUT",
       body: JSON.stringify(debt),
@@ -194,8 +194,8 @@ export async function updateMotherDebt(debt: MotherDebt): Promise<MotherDebt> {
   )
 }
 
-export async function deleteMotherDebt(id: string): Promise<void> {
-  await request(`/api/mother-debts/${encodeURIComponent(id)}`, {
+export async function deleteFamilyDebt(id: string): Promise<void> {
+  await request(`/api/family-debts/${encodeURIComponent(id)}`, {
     method: "DELETE",
   })
 }

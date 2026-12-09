@@ -15,7 +15,6 @@ import { EmptyState } from "@/components/empty-state"
 import { StatCard } from "@/components/stat-card"
 import { TableCard } from "@/components/table-card"
 import { useConfirm } from "@/components/confirm-dialog"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardContent } from "@/components/ui/card"
@@ -56,9 +55,9 @@ import {
 import { CNY, CopyablePercent } from "@/components/copyable-number"
 
 import type {
+  FamilyDebt,
   FamilyPayment,
   FamilyPaymentKind,
-  MotherDebt,
 } from "@/data/types"
 import { formatCNY } from "@/lib/format"
 
@@ -101,7 +100,7 @@ function FamilyPaymentDialog({
 }) {
   const [month, setMonth] = useState("")
   const [date, setDate] = useState("")
-  const [kind, setKind] = useState<FamilyPaymentKind>("代母偿债")
+  const [kind, setKind] = useState<FamilyPaymentKind>("代偿家庭债务")
   const [amount, setAmount] = useState("3000")
   const [creditor, setCreditor] = useState("")
   const [note, setNote] = useState("")
@@ -116,7 +115,7 @@ function FamilyPaymentDialog({
       const now = today()
       setMonth(now.slice(0, 7))
       setDate(now)
-      setKind("代母偿债")
+      setKind("代偿家庭债务")
       setAmount("3000")
       setCreditor("")
       setNote("")
@@ -147,7 +146,7 @@ function FamilyPaymentDialog({
         <DialogHeader>
           <DialogTitle>登记家庭流出</DialogTitle>
           <DialogDescription>
-            代母偿债会形成「对母亲的应收债权」；家庭日常支持仅统计现金流出。
+            代偿家庭债务会形成「家庭应收债权」；家庭日常支持仅统计现金流出。
           </DialogDescription>
         </DialogHeader>
 
@@ -181,7 +180,7 @@ function FamilyPaymentDialog({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>流出类型</SelectLabel>
-                    <SelectItem value="代母偿债">代母偿债</SelectItem>
+                    <SelectItem value="代偿家庭债务">代偿家庭债务</SelectItem>
                     <SelectItem value="家庭日常支持">家庭日常支持</SelectItem>
                   </SelectGroup>
                 </SelectContent>
@@ -206,7 +205,7 @@ function FamilyPaymentDialog({
             <FieldLabel htmlFor="fp-creditor">债权人（可选）</FieldLabel>
             <Input
               id="fp-creditor"
-              placeholder="如：某银行 / 某网贷平台（代母亲偿还的对象）"
+              placeholder="如：某银行 / 某网贷平台（代偿的对象）"
               value={creditor}
               onChange={(e) => setCreditor(e.target.value)}
             />
@@ -216,7 +215,7 @@ function FamilyPaymentDialog({
             <FieldLabel htmlFor="fp-note">备注</FieldLabel>
             <Input
               id="fp-note"
-              placeholder="如：替母亲偿还 8 月分期"
+              placeholder="如：代还 8 月分期"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -234,7 +233,7 @@ function FamilyPaymentDialog({
   )
 }
 
-function MotherDebtDialog({
+function FamilyDebtDialog({
   open,
   onOpenChange,
   editing,
@@ -242,9 +241,11 @@ function MotherDebtDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  editing?: MotherDebt
-  onSave: (debt: MotherDebt) => void
+  editing?: FamilyDebt
+  onSave: (debt: FamilyDebt) => void
 }) {
+  const [sourcePerson, setSourcePerson] = useState("")
+  const [relationship, setRelationship] = useState("")
   const [creditor, setCreditor] = useState("")
   const [category, setCategory] = useState("银行贷款")
   const [principal, setPrincipal] = useState("")
@@ -261,6 +262,8 @@ function MotherDebtDialog({
     setPrevOpenKey(openKey)
     if (open) {
       setSubmitted(false)
+      setSourcePerson(editing?.sourcePerson ?? "")
+      setRelationship(editing?.relationship ?? "")
       setCreditor(editing?.creditor ?? "")
       setCategory(editing?.category ?? "银行贷款")
       setPrincipal(editing ? String(editing.principal) : "")
@@ -271,6 +274,8 @@ function MotherDebtDialog({
     }
   }
 
+  const sourceInvalid = submitted && !sourcePerson.trim()
+  const relationshipInvalid = submitted && !relationship.trim()
   const creditorInvalid = submitted && !creditor.trim()
   const principalInvalid = submitted && !Number(principal)
   const monthlyInvalid = submitted && !Number(monthlyPayment)
@@ -279,9 +284,19 @@ function MotherDebtDialog({
     setSubmitted(true)
     const p = Number(principal)
     const mp = Number(monthlyPayment)
-    if (!creditor.trim() || !p || !mp || !startDate) return
+    if (
+      !sourcePerson.trim() ||
+      !relationship.trim() ||
+      !creditor.trim() ||
+      !p ||
+      !mp ||
+      !startDate
+    )
+      return
     onSave({
-      id: editing?.id ?? `MD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: editing?.id ?? `FD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      sourcePerson: sourcePerson.trim(),
+      relationship: relationship.trim(),
       creditor: creditor.trim(),
       category,
       principal: p,
@@ -298,15 +313,44 @@ function MotherDebtDialog({
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "编辑" : "新增"}母亲的债务档案
+            {editing ? "编辑" : "新增"}家庭债务档案
           </DialogTitle>
           <DialogDescription>
-            登记母亲名下的某笔债务：债权人、本金、已还金额、每月本人代还金额。
+            登记一笔由你代还的家庭债务：来源人及其与你的亲属关系、债权人、本金与每月代还金额。
             建议把所有能想到的债务都录一遍。
           </DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={sourceInvalid}>
+              <FieldLabel htmlFor="md-source">债务来源人</FieldLabel>
+              <Input
+                id="md-source"
+                placeholder="如：这笔债务原本属于谁"
+                value={sourcePerson}
+                aria-invalid={sourceInvalid}
+                onChange={(e) => setSourcePerson(e.target.value)}
+              />
+              {sourceInvalid ? (
+                <FieldError>请填写债务来源人</FieldError>
+              ) : null}
+            </Field>
+            <Field data-invalid={relationshipInvalid}>
+              <FieldLabel htmlFor="md-relationship">债务来源人亲属关系</FieldLabel>
+              <Input
+                id="md-relationship"
+                placeholder="如：父亲 / 配偶 / 兄弟姐妹 / 朋友"
+                value={relationship}
+                aria-invalid={relationshipInvalid}
+                onChange={(e) => setRelationship(e.target.value)}
+              />
+              {relationshipInvalid ? (
+                <FieldError>请填写亲属关系</FieldError>
+              ) : null}
+            </Field>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={creditorInvalid}>
               <FieldLabel htmlFor="md-creditor">债权人</FieldLabel>
@@ -434,7 +478,7 @@ function SummaryTile({
 
 export function FamilyRisk({
   payments,
-  motherDebts,
+  familyDebts,
   onAdd,
   onDelete,
   onSaveDebt,
@@ -442,16 +486,16 @@ export function FamilyRisk({
   onDeleteDebt,
 }: {
   payments: FamilyPayment[]
-  motherDebts: MotherDebt[]
+  familyDebts: FamilyDebt[]
   onAdd: (payment: FamilyPayment) => void
   onDelete: (id: string) => void
-  onSaveDebt: (debt: MotherDebt) => void
-  onUpdateDebt: (debt: MotherDebt) => void
+  onSaveDebt: (debt: FamilyDebt) => void
+  onUpdateDebt: (debt: FamilyDebt) => void
   onDeleteDebt: (id: string) => void
 }) {
   const [payDialogOpen, setPayDialogOpen] = useState(false)
   const [debtDialogOpen, setDebtDialogOpen] = useState(false)
-  const [editingDebt, setEditingDebt] = useState<MotherDebt | undefined>()
+  const [editingDebt, setEditingDebt] = useState<FamilyDebt | undefined>()
   const { confirm, confirmDialog } = useConfirm()
 
   const sortedPayments = useMemo(
@@ -461,19 +505,19 @@ export function FamilyRisk({
 
   const stats = useMemo(() => {
     const total = payments.reduce((s, p) => s + p.amount, 0)
-    const forMother = payments
-      .filter((p) => p.kind === "代母偿债")
+    const compensated = payments
+      .filter((p) => p.kind === "代偿家庭债务")
       .reduce((s, p) => s + p.amount, 0)
     const months = new Set(payments.map((p) => p.month))
     const monthlyAvg = months.size > 0 ? total / months.size : 0
     const latest = sortedPayments[0]
-    return { total, forMother, monthlyAvg, latest }
+    return { total, compensated, monthlyAvg, latest }
   }, [payments, sortedPayments])
 
   // 债务档案派生：剩余本金 / 预计还清月 / 合计
   const debtRows = useMemo(
     () =>
-      motherDebts.map((d) => {
+      familyDebts.map((d) => {
         const remaining = Math.max(0, d.principal - d.paid)
         let monthsLeft = "—"
         if (d.monthlyPayment > 0) {
@@ -490,17 +534,17 @@ export function FamilyRisk({
         const progress = d.principal > 0 ? (d.paid / d.principal) * 100 : 0
         return { ...d, remaining, monthsLeft, clearMonth, progress }
       }),
-    [motherDebts]
+    [familyDebts]
   )
 
   const debtSummary = useMemo(() => {
-    const totalPrincipal = motherDebts.reduce((s, d) => s + d.principal, 0)
-    const totalPaid = motherDebts.reduce((s, d) => s + d.paid, 0)
-    const totalRemaining = motherDebts.reduce(
+    const totalPrincipal = familyDebts.reduce((s, d) => s + d.principal, 0)
+    const totalPaid = familyDebts.reduce((s, d) => s + d.paid, 0)
+    const totalRemaining = familyDebts.reduce(
       (s, d) => s + d.principal - d.paid,
       0
     )
-    const totalMonthly = motherDebts.reduce((s, d) => s + d.monthlyPayment, 0)
+    const totalMonthly = familyDebts.reduce((s, d) => s + d.monthlyPayment, 0)
     // 按当前月还款节奏，预计还清月 = max(各笔预计还清月)
     const futureMonths = debtRows
       .map((r) => r.clearMonth)
@@ -517,7 +561,7 @@ export function FamilyRisk({
       finalMonth,
       overallProgress,
     }
-  }, [motherDebts, debtRows])
+  }, [familyDebts, debtRows])
 
   const cards = [
     {
@@ -532,9 +576,9 @@ export function FamilyRisk({
       tone: "negative" as const,
     },
     {
-      title: "对母亲应收债权（账面）",
-      value: <CNY value={stats.forMother} />,
-      description: "代母偿债累计 · 回款依赖母亲未来收入",
+      title: "家庭应收债权（账面）",
+      value: <CNY value={stats.compensated} />,
+      description: "代偿家庭债务累计 · 回款依赖来源人未来收入",
       icon: HeartHandshake,
       tone: "warning" as const,
     },
@@ -548,11 +592,11 @@ export function FamilyRisk({
       tone: "warning" as const,
     },
     {
-      title: "母亲债务总剩余",
+      title: "家庭债务总剩余",
       value:
-        motherDebts.length > 0 ? <CNY value={debtSummary.totalRemaining} /> : "—",
+        familyDebts.length > 0 ? <CNY value={debtSummary.totalRemaining} /> : "—",
       description:
-        motherDebts.length > 0
+        familyDebts.length > 0
           ? (
               <>
                 本金 <CNY value={debtSummary.totalPrincipal} /> · 已还{" "}
@@ -567,7 +611,7 @@ export function FamilyRisk({
     },
   ]
 
-  function handleEditDebt(d: MotherDebt) {
+  function handleEditDebt(d: FamilyDebt) {
     setEditingDebt(d)
     setDebtDialogOpen(true)
   }
@@ -577,7 +621,7 @@ export function FamilyRisk({
     setDebtDialogOpen(true)
   }
 
-  function handleSaveDebt(d: MotherDebt) {
+  function handleSaveDebt(d: FamilyDebt) {
     if (editingDebt) onUpdateDebt(d)
     else onSaveDebt(d)
     setEditingDebt(undefined)
@@ -591,23 +635,10 @@ export function FamilyRisk({
         ))}
       </div>
 
-      <Alert variant="destructive">
-        <AlertTriangle aria-hidden />
-        <AlertTitle>家庭债务风险提示</AlertTitle>
-        <AlertDescription>
-          <p>
-            该债务虽不在本人名下（不影响征信），但每月固定现金流出会直接削弱结余
-            与自身偿债能力；代母偿债形成的应收债权，回款时间和金额均不确定，应按
-            <strong className="font-medium">低流动性、低确定性</strong>
-            资产对待，不计入可动用现金。
-          </p>
-        </AlertDescription>
-      </Alert>
-
-      {/* 母亲的债务档案 */}
+      {/* 家庭债务档案 */}
       <TableCard
-        title="母亲的债务档案"
-        description="逐笔登记母亲名下的债务（不在你名下）。系统会按每月代还金额自动算「预计还清月」和「整体进度」。"
+        title="家庭债务档案"
+        description="逐笔登记由你代还的家庭债务（不在你名下），记录来源人与亲属关系。系统会按每月代还金额自动算「预计还清月」和「整体进度」。"
         icon={AlertTriangle}
         actions={
           <Button size="sm" variant="outline" onClick={handleNewDebt}>
@@ -621,7 +652,7 @@ export function FamilyRisk({
             <EmptyState
               icon={Scale}
               title="还没有登记债务档案"
-              description="点击「新增债务」把每笔母亲名下的负债都录一遍，这是估算「代母还要还多久」的基础。"
+              description="点击「新增债务」把每笔由你代还的家庭债务都录一遍，这是估算「还要代还多久」的基础。"
               actionLabel="新增债务"
               onAction={handleNewDebt}
               className="py-12"
@@ -655,6 +686,7 @@ export function FamilyRisk({
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>债务来源人</TableHead>
                       <TableHead>债权人</TableHead>
                       <TableHead>类别</TableHead>
                       <TableHead className="text-right">本金</TableHead>
@@ -669,6 +701,12 @@ export function FamilyRisk({
                   <TableBody>
                     {debtRows.map((d) => (
                       <TableRow key={d.id}>
+                        <TableCell className="font-medium">
+                          <div>{d.sourcePerson || "—"}</div>
+                          <div className="text-[11px] font-normal text-muted-foreground">
+                            {d.relationship || "关系未填"}
+                          </div>
+                        </TableCell>
                         <TableCell className="font-medium">
                           {d.creditor}
                         </TableCell>
@@ -736,7 +774,7 @@ export function FamilyRisk({
       {/* 家庭流出明细 */}
       <TableCard
         title="家庭流出明细"
-        description="逐笔登记每月家庭现金流出与代母偿债，形成附表留档。"
+        description="逐笔登记每月家庭现金流出与代偿家庭债务，形成附表留档。"
         icon={HandCoins}
         actions={
           <Button size="sm" onClick={() => setPayDialogOpen(true)}>
@@ -776,7 +814,7 @@ export function FamilyRisk({
                       <TableCell>
                         <Badge
                           variant={
-                            p.kind === "代母偿债" ? "destructive" : "secondary"
+                            p.kind === "代偿家庭债务" ? "destructive" : "secondary"
                           }
                         >
                           {p.kind}
@@ -827,7 +865,7 @@ export function FamilyRisk({
         onAdd={onAdd}
       />
 
-      <MotherDebtDialog
+      <FamilyDebtDialog
         open={debtDialogOpen}
         onOpenChange={(v) => {
           setDebtDialogOpen(v)

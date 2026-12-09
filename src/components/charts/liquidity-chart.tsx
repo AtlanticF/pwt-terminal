@@ -36,7 +36,7 @@ export function LiquidityChart({ data }: { data: LiquidityBucket[] }) {
       <CardHeader>
         <CardTitle>流动性分层</CardTitle>
         <CardDescription>
-          按账户流动性字段聚合。应收债权（对母亲 + 朋友）一并按「低流动性」计入。
+          按账户流动性字段聚合。应收债权（家庭债务 + 朋友）一并按「低流动性」计入。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1">

@@ -1,10 +1,10 @@
-# DELETE /api/mother-debts/{id}
+# DELETE /api/family-debts/{id}
 
 **Resource:** [Family](../resources/family.md)
 
-删除母亲债务档案
+删除家庭债务档案
 
-**Operation ID:** `delete_api_mother_debts_id_`
+**Operation ID:** `delete_api_family_debts_id_`
 
 ## Parameters
 

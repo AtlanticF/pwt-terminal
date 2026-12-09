@@ -2,7 +2,7 @@
 
 **Resource:** [Family](../resources/family.md)
 
-新增家庭流出（代母偿债 / 家庭日常支持）
+新增家庭流出（代偿家庭债务 / 家庭日常支持）
 
 **Operation ID:** `post_api_family_payments`
 

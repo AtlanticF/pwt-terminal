@@ -50,21 +50,23 @@ export interface MonthlyCloseRecord {
 
 // —— 家庭风险附表 ——
 
-export type FamilyPaymentKind = "代母偿债" | "家庭日常支持"
+export type FamilyPaymentKind = "代偿家庭债务" | "家庭日常支持"
 
 export interface FamilyPayment {
   id: string
   month: string // 月份 YYYY-MM
   date: string // 实际支出日期
-  kind: FamilyPaymentKind // 代母偿债（形成对母亲的应收债权）/ 家庭日常支持
+  kind: FamilyPaymentKind // 代偿家庭债务（形成家庭应收债权）/ 家庭日常支持
   amount: number // 流出金额（元）
-  creditor: string // 债权人（如：母亲的银行 / 网贷平台），仅代母偿债时有意义
+  creditor: string // 债权人（如：某银行 / 网贷平台），仅代偿家庭债务时有意义
   note: string
 }
 
-// 母亲的债务档案（不在本人名下，但每月代母偿债由此摊销）
-export interface MotherDebt {
+// 家庭债务档案（不在本人名下，由本人代还；来源人/关系由用户自行填写）
+export interface FamilyDebt {
   id: string
+  sourcePerson: string // 债务来源人（这笔债务原本属于谁）
+  relationship: string // 债务来源人与本人的亲属关系
   creditor: string // 债权人：某银行 / 某网贷 / 某人
   category: string // 银行贷款 / 消费金融 / 网贷 / 信用卡 / 民间借贷 / 其他
   principal: number // 初始债务本金（元）
@@ -74,9 +76,9 @@ export interface MotherDebt {
   note: string
 }
 
-// 对母亲应收债权的保守可回收率（默认 30% — 母亲收入不确定、长期摊销）
+// 家庭应收债权的保守可回收率（默认 30% — 来源人收入不确定、长期摊销）
 // 1.0 = 100% 能收回；0 = 全部泡汤
-export const MOTHER_RECEIVABLE_RECOVERY_RATE = 0.3
+export const FAMILY_RECEIVABLE_RECOVERY_RATE = 0.3
 
 // —— 朋友应收债权（其他应收款-朋友）——
 

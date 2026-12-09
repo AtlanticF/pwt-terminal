@@ -100,7 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
         value: "family",
         label: "家庭风险",
         icon: HeartHandshake,
-        hint: "家庭流出与母亲的债务档案",
+        hint: "家庭流出与家庭债务档案",
       },
     ],
   },

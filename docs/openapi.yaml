@@ -44,7 +44,7 @@ tags:
   - name: Reconcile
     description: 月度对账标记（按月 upsert）
   - name: Family
-    description: 家庭流出与母亲债务档案
+    description: 家庭流出与家庭债务档案
   - name: Receivables
     description: 朋友应收债权
   - name: Import
@@ -388,7 +388,7 @@ paths:
   /api/family-payments:
     post:
       tags: [Family]
-      summary: 新增家庭流出（代母偿债 / 家庭日常支持）
+      summary: 新增家庭流出（代偿家庭债务 / 家庭日常支持）
       requestBody:
         $ref: "#/components/requestBodies/FamilyPayment"
       responses:
@@ -411,44 +411,44 @@ paths:
         "200":
           $ref: "#/components/schemas/DeleteResult"
 
-  /api/mother-debts:
+  /api/family-debts:
     post:
       tags: [Family]
-      summary: 新增母亲债务档案
+      summary: 新增家庭债务档案
       requestBody:
-        $ref: "#/components/requestBodies/MotherDebt"
+        $ref: "#/components/requestBodies/FamilyDebt"
       responses:
         "201":
           description: 新增成功
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MotherDebt"
+                $ref: "#/components/schemas/FamilyDebt"
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /api/mother-debts/{id}:
+  /api/family-debts/{id}:
     parameters:
       - $ref: "#/components/parameters/Id"
     put:
       tags: [Family]
-      summary: 更新母亲债务档案
+      summary: 更新家庭债务档案
       requestBody:
-        $ref: "#/components/requestBodies/MotherDebt"
+        $ref: "#/components/requestBodies/FamilyDebt"
       responses:
         "200":
           description: 更新成功
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MotherDebt"
+                $ref: "#/components/schemas/FamilyDebt"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
       tags: [Family]
-      summary: 删除母亲债务档案
+      summary: 删除家庭债务档案
       responses:
         "200":
           $ref: "#/components/schemas/DeleteResult"
@@ -752,13 +752,13 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/FamilyPayment"
-    MotherDebt:
+    FamilyDebt:
       required: true
-      description: 必须含 `id` / `creditor` / `principal`
+      description: 必须含 `id` / `sourcePerson` / `relationship` / `creditor` / `principal`
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/MotherDebt"
+            $ref: "#/components/schemas/FamilyDebt"
     FriendReceivable:
       required: true
       description: 必须含 `id` / `name` / `originalAmount`
@@ -789,7 +789,7 @@ components:
       description: 全量数据快照
       required:
         [accounts, liabilities, monthlyClose, familyPayments, friendReceivables,
-         motherDebts, cashFlows, accountTxns, reconciles, monthlyAnalyses, cashFlowCategories]
+         familyDebts, cashFlows, accountTxns, reconciles, monthlyAnalyses, cashFlowCategories]
       properties:
         accounts:
           type: array
@@ -806,9 +806,9 @@ components:
         friendReceivables:
           type: array
           items: { $ref: "#/components/schemas/FriendReceivable" }
-        motherDebts:
+        familyDebts:
           type: array
-          items: { $ref: "#/components/schemas/MotherDebt" }
+          items: { $ref: "#/components/schemas/FamilyDebt" }
         cashFlows:
           type: array
           items: { $ref: "#/components/schemas/CashFlowRecord" }
@@ -976,16 +976,18 @@ components:
         id: { type: string }
         month: { type: string }
         date: { type: string }
-        kind: { type: string, enum: [代母偿债, 家庭日常支持] }
+        kind: { type: string, enum: [代偿家庭债务, 家庭日常支持] }
         amount: { type: number }
         creditor: { type: string }
         note: { type: string }
 
-    MotherDebt:
+    FamilyDebt:
       type: object
-      required: [id, creditor, principal]
+      required: [id, sourcePerson, relationship, creditor, principal]
       properties:
         id: { type: string }
+        sourcePerson: { type: string, description: 债务来源人（这笔债务原本属于谁） }
+        relationship: { type: string, description: 债务来源人与本人的亲属关系 }
         creditor: { type: string }
         category: { type: string }
         principal: { type: number }
