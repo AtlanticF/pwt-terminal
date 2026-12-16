@@ -927,4 +927,24 @@ export const en: Record<string, string> = {
   "，回款后自动扣减。": ", deducted automatically upon repayment.",
   "，调整为{0}": ", adjusted to {0}",
   "，账户收支 收入": ", account activity income",
+  "无法连接本机引擎": "Cannot reach local engine",
+  "云端页面无法访问本机服务。若引擎已在运行，多半是浏览器拦截了本地网络请求；请按下列清单排查。":
+    "The cloud UI cannot reach your local service. If the engine is already running, the browser may be blocking local network access — follow the checklist below.",
+  "你正在通过 HTTPS 打开界面，数据仍在本机。请先启动引擎，并允许浏览器访问本地网络；页面会在连接成功后自动进入。":
+    "You opened the UI over HTTPS; your data still lives on this machine. Start the engine and allow local network access in the browser; the app will continue automatically once connected.",
+  "CLOUD UI · LOCAL ENGINE / 云端界面 · 本机引擎": "CLOUD UI · LOCAL ENGINE",
+  "在本机终端运行下方命令，保持窗口不要关闭": "Run the command below in a terminal on this machine and keep it open",
+  "确认你正在打开本页的电脑与运行终端的是同一台机器":
+    "Make sure the browser and the terminal are on the same computer",
+  "若浏览器弹出「访问本地网络」或类似权限，请选择允许":
+    'If the browser asks to "access devices on your local network" (or similar), choose Allow',
+  "服务地址应为 http://127.0.0.1:3001（可在下方自定义）":
+    "The API address should be http://127.0.0.1:3001 (customize below if needed)",
+  "正在连接引擎": "Connecting to engine",
+  "正在加载账本": "Loading ledger",
+  "账本未加载": "Ledger not loaded",
+  "云端页面通过浏览器访问你本机的引擎。若连接失败，请确认终端已运行 serve，并允许浏览器访问本地网络。":
+    "The cloud UI talks to the engine on your machine via the browser. If connection fails, run serve in a terminal and allow local network access.",
+  "引擎健康检查已通过，但账本数据未能加载。可重试探活或检查浏览器对本机地址的访问权限。":
+    "Health check passed but ledger data failed to load. Retry the probe or check browser permission for the local API address.",
 }
