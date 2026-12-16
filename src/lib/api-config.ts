@@ -57,3 +57,11 @@ export function cacheDataDir(value: string): void {
     // ignore
   }
 }
+
+/** 云端静态 UI（HTTPS 非本机 host），需浏览器允许访问本机 loopback */
+export function isCloudHostedUi(): boolean {
+  if (typeof window === "undefined") return false
+  const { protocol, hostname } = window.location
+  if (protocol !== "https:") return false
+  return hostname !== "localhost" && hostname !== "127.0.0.1"
+}

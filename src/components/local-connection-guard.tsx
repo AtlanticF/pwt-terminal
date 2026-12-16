@@ -30,30 +30,56 @@ function GuideCard() {
       value: "npm install -g pwt-terminal && pwt-terminal serve",
     },
   ]
-  const { apiBase, dataDir, retry, setBase } = useLocalServerContext()
+  const CLOUD_STEPS = [
+    t("在本机终端运行下方命令，保持窗口不要关闭"),
+    t("确认你正在打开本页的电脑与运行终端的是同一台机器"),
+    t("若浏览器弹出「访问本地网络」或类似权限，请选择允许"),
+    t("服务地址应为 http://127.0.0.1:3001（可在下方自定义）"),
+  ]
+  const { apiBase, dataDir, retry, setBase, disconnectedHint } = useLocalServerContext()
+  const cloudMode = disconnectedHint === "cloud_troubleshoot"
   const [customOpen, setCustomOpen] = useState(false)
   const [draft, setDraft] = useState(apiBase)
   // 此卡片只在本次健康检查明确失败后渲染
   const dotTone = "bg-[var(--finance-outflow)]"
+
+  const title = cloudMode ? t("无法连接本机引擎") : t("等待本地数据引擎")
+  const lead = cloudMode
+    ? dataDir
+      ? t(
+          "云端页面无法访问本机服务。若引擎已在运行，多半是浏览器拦截了本地网络请求；请按下列清单排查。"
+        )
+      : t(
+          "你正在通过 HTTPS 打开界面，数据仍在本机。请先启动引擎，并允许浏览器访问本地网络；页面会在连接成功后自动进入。"
+        )
+    : t("未检测到本机服务。请在终端执行以下命令，页面会在 2 秒内自动连接。")
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-[var(--bg-canvas)] p-5">
       <div className="w-full max-w-[580px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 sm:p-9">
         <div className="eyebrow flex items-center gap-2.5 !text-[0.58rem]">
           <span className="inline-block h-px w-6 bg-[var(--text-muted)]" aria-hidden />
-          {t("LOCAL ENGINE / 本地数据引擎")}</div>
+          {cloudMode
+            ? t("CLOUD UI · LOCAL ENGINE / 云端界面 · 本机引擎")
+            : t("LOCAL ENGINE / 本地数据引擎")}</div>
 
         <div className="mt-6 flex items-center gap-3">
           <span className="relative flex size-3 items-center justify-center" aria-hidden>
             <span className={`size-2.5 rounded-full animate-pulse ${dotTone}`} />
           </span>
           <h1 className="text-[1.6rem] leading-none font-bold tracking-[-0.03em] text-[var(--text-primary)]">
-            {t("等待本地数据引擎")}
+            {title}
           </h1>
         </div>
-        <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-          {t("未检测到本机服务。请在终端执行以下命令，页面会在 2 秒内自动连接。")}
-        </p>
+        <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-secondary)]">{lead}</p>
+
+        {cloudMode ? (
+          <ol className="mt-5 flex list-decimal flex-col gap-2.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 pl-8 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            {CLOUD_STEPS.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        ) : null}
 
         {dataDir ? (
           <p className="mt-3 text-[11px] text-[var(--text-muted)]">

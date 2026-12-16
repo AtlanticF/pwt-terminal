@@ -125,7 +125,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   family: { description: i18n.t("家庭现金流出与由你代还的家庭债务档案"), eyebrow: "MODULE 08 / FAMILY" },
 }
   const { locale } = useI18n()
-  const { dataDir } = useLocalServerContext()
+  const { dataDir, reportLedgerSync } = useLocalServerContext()
   const [accounts, setAccounts] = useState<AssetAccount[]>([])
   const [liabilities, setLiabilities] = useState<LiabilityRecord[]>([])
   const [monthlyClose, setMonthlyClose] = useState<MonthlyCloseRecord[]>([])
@@ -155,6 +155,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
 
   useEffect(() => {
     let cancelled = false
+    reportLedgerSync("loading")
     fetchCashFlowCategories()
       .then((next) => {
         if (!cancelled) setCashFlowCategories(next)
@@ -174,9 +175,11 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         setCashFlows(state.cashFlows ?? [])
         setAccountTxns(state.accountTxns ?? [])
         setReconciles(state.reconciles ?? [])
+        reportLedgerSync("ready")
       })
       .catch((err) => {
         console.error(i18n.t("加载数据失败："), err)
+        reportLedgerSync("error")
         toast.error(i18n.t("加载数据失败"), {
           description: err instanceof Error ? err.message : String(err),
         })
@@ -187,7 +190,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [reportLedgerSync])
 
   // —— 应收债权汇总 ——
   const familyReceivable = useMemo(
