@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n"
 import { useMemo, useState } from "react"
-import { Activity, ArrowUpRight, Database, Layers3 } from "lucide-react"
+import { Activity, ArrowUpRight, Database, Eye, EyeOff, Layers3 } from "lucide-react"
 import {
   buildBudget,
   buildFlowTopology,
@@ -26,6 +26,8 @@ import { BudgetConsole } from "./budget-console"
 import { LedgerStream } from "./ledger-stream"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/i18n"
+import { useOverviewAmountsVisible } from "@/hooks/use-overview-amount-visibility"
+import { Button } from "@/components/ui/button"
 
 interface Props {
   records: CashFlowRecord[]
@@ -50,7 +52,9 @@ export function WealthCockpit({
   onQuickAdd,
   onSplit,
 }: Props) {
-  const { locale } = useI18n()
+  const { locale, t } = useI18n()
+  const [amountsVisible, toggleAmountsVisible] = useOverviewAmountsVisible()
+  const maskAmounts = !amountsVisible
   const periods = useMemo(() => listPeriods(records), [records])
   const [period, setPeriod] = useState<string>(() => defaultPeriod(periods))
 
@@ -90,25 +94,45 @@ export function WealthCockpit({
             <div className="flex items-center gap-2.5">
               <span className="inline-block h-px w-7 bg-[var(--accent-brand)]/60" aria-hidden />
               <span className="eyebrow">PWT · Net Worth</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="ml-0.5 size-7 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                onClick={toggleAmountsVisible}
+                aria-pressed={amountsVisible}
+                aria-label={amountsVisible ? t("隐藏顶部资产金额") : t("显示顶部资产金额")}
+              >
+                {amountsVisible ? (
+                  <Eye className="size-3.5" aria-hidden />
+                ) : (
+                  <EyeOff className="size-3.5" aria-hidden />
+                )}
+              </Button>
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <Amount
                 value={lastVal}
                 cny
-                animate
+                animate={!maskAmounts}
+                masked={maskAmounts}
                 className="text-[clamp(2.6rem,6vw,4.6rem)] leading-none tracking-[-0.045em]"
               />
               <span
                 className={cn(
                   "amt flex items-center gap-1 text-[13px]",
-                  up ? "text-[var(--finance-inflow)]" : "text-[var(--finance-outflow)]"
+                  !maskAmounts && (up ? "text-[var(--finance-inflow)]" : "text-[var(--finance-outflow)]")
                 )}
               >
-                {!up && <ArrowUpRight className="size-3.5 rotate-90" />}
-                <AnimatedNumber
-                  value={deltaPct}
-                  format={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`}
-                />
+                {!maskAmounts && !up && <ArrowUpRight className="size-3.5 rotate-90" />}
+                {maskAmounts ? (
+                  <span className="tracking-[0.08em] opacity-45">•••%</span>
+                ) : (
+                  <AnimatedNumber
+                    value={deltaPct}
+                    format={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`}
+                  />
+                )}
                 <span className="text-[10px] opacity-60">{i18n.t("较首期扎账")}</span>
               </span>
             </div>
@@ -170,7 +194,14 @@ export function WealthCockpit({
                     <span className="amt-frac ml-1 text-[10px]">{i18n.t("个")}</span>
                   </span>
                 ) : (
-                  <Amount value={s.value} cny tone={s.tone} animate className="mt-0.5 text-[15px]" />
+                  <Amount
+                    value={s.value}
+                    cny
+                    tone={s.tone}
+                    animate={!maskAmounts}
+                    masked={maskAmounts}
+                    className="mt-0.5 text-[15px]"
+                  />
                 )}
               </div>
             </div>
