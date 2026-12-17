@@ -947,4 +947,6 @@ export const en: Record<string, string> = {
     "The cloud UI talks to the engine on your machine via the browser. If connection fails, run serve in a terminal and allow local network access.",
   "引擎健康检查已通过，但账本数据未能加载。可重试探活或检查浏览器对本机地址的访问权限。":
     "Health check passed but ledger data failed to load. Retry the probe or check browser permission for the local API address.",
+  "隐藏顶部资产金额": "Hide overview amounts",
+  "显示顶部资产金额": "Show overview amounts",
 }

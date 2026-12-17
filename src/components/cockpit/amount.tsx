@@ -24,6 +24,8 @@ export interface AmountProps {
   hideFrac?: boolean
   /** 挂载时播放 2s 缓出增长动效（仅用于总览页的核心数字） */
   animate?: boolean
+  /** 隐私遮罩，不展示具体数值 */
+  masked?: boolean
 }
 
 /**
@@ -38,7 +40,25 @@ export function Amount({
   className,
   hideFrac = false,
   animate = false,
+  masked = false,
 }: AmountProps) {
+  if (masked) {
+    return (
+      <span
+        className={cn("amt inline-flex items-baseline", TONE[tone], className)}
+        aria-label="¥ ••••••"
+      >
+        {cny && (
+          <span className="mr-[0.18em] text-[0.72em] font-normal opacity-55" aria-hidden>
+            ¥
+          </span>
+        )}
+        <span className="font-medium tracking-[0.12em] opacity-45" aria-hidden>
+          ••••••
+        </span>
+      </span>
+    )
+  }
   const shown = useCountUp(value, animate)
   const { sign, int, frac } = splitAmount(shown)
   const plus = signed && value > 0 ? "+" : ""
