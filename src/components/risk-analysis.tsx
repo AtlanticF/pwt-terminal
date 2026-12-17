@@ -24,6 +24,9 @@ import {
 } from "@/components/ui/table"
 
 import type { AssetAccount, Liquidity, RiskLevel } from "@/data/types"
+
+const LIQUIDITY_LEVELS: Liquidity[] = ["高", "中", "低"]
+const RISK_LEVELS: RiskLevel[] = ["低", "中", "高"]
 import { LEVEL_FILL, LIQUIDITY_BADGE, RISK_BADGE } from "@/lib/labels"
 import {
   computeConcentration,
@@ -57,15 +60,17 @@ export function RiskAnalysis({
       低: { amount: 0, count: 0 },
     }
     for (const a of accounts) {
-      map[a.liquidity].amount += a.cnyValue
-      map[a.liquidity].count += 1
+      const bucket = map[a.liquidity]
+      if (!bucket) continue
+      bucket.amount += a.cnyValue
+      bucket.count += 1
     }
     // 应收债权全部按「低」流动性计入
     if (receivablesBook > 0) {
       map.低.amount += receivablesBook
       map.低.count += 1
     }
-    return ([i18n.t("高"), i18n.t("中"), i18n.t("低")] as Liquidity[]).map((lv) => ({
+    return LIQUIDITY_LEVELS.map((lv) => ({
       level: lv,
       amount: map[lv].amount,
       count: map[lv].count,
@@ -81,15 +86,17 @@ export function RiskAnalysis({
       高: { amount: 0, count: 0 },
     }
     for (const a of accounts) {
-      map[a.risk].amount += a.cnyValue
-      map[a.risk].count += 1
+      const bucket = map[a.risk]
+      if (!bucket) continue
+      bucket.amount += a.cnyValue
+      bucket.count += 1
     }
     // 应收债权按「高」风险计入（回款极不稳定）
     if (receivablesBook > 0) {
       map.高.amount += receivablesBook
       map.高.count += 1
     }
-    return ([i18n.t("低"), i18n.t("中"), i18n.t("高")] as RiskLevel[]).map((lv) => ({
+    return RISK_LEVELS.map((lv) => ({
       level: lv,
       amount: map[lv].amount,
       count: map[lv].count,
@@ -104,12 +111,12 @@ export function RiskAnalysis({
   )
 
   const highLiquidAmount =
-    liquidityBuckets.find((b) => b.level === i18n.t("高"))?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === "高")?.amount ?? 0
   const midLiquidAmount =
-    liquidityBuckets.find((b) => b.level === i18n.t("中"))?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === "中")?.amount ?? 0
   const lowLiquidAmount =
-    liquidityBuckets.find((b) => b.level === i18n.t("低"))?.amount ?? 0
-  const highRiskAmount = riskBuckets.find((b) => b.level === i18n.t("高"))?.amount ?? 0
+    liquidityBuckets.find((b) => b.level === "低")?.amount ?? 0
+  const highRiskAmount = riskBuckets.find((b) => b.level === "高")?.amount ?? 0
 
   const cashAvailablePct =
     totalAssets > 0 ? (highLiquidAmount / totalAssets) * 100 : 0

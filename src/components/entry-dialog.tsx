@@ -349,9 +349,9 @@ export function EntryDialog({
                   <SelectContent>
                     <SelectGroup>
                       <SelectLabel>{i18n.t("风险等级")}</SelectLabel>
-                      <SelectItem value={i18n.t("低")}>{i18n.t("低")}</SelectItem>
-                      <SelectItem value={i18n.t("中")}>{i18n.t("中")}</SelectItem>
-                      <SelectItem value={i18n.t("高")}>{i18n.t("高")}</SelectItem>
+                      <SelectItem value="低">{i18n.t("低")}</SelectItem>
+                      <SelectItem value="中">{i18n.t("中")}</SelectItem>
+                      <SelectItem value="高">{i18n.t("高")}</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -369,9 +369,9 @@ export function EntryDialog({
                   <SelectContent>
                     <SelectGroup>
                       <SelectLabel>{i18n.t("流动性")}</SelectLabel>
-                      <SelectItem value={i18n.t("高")}>{i18n.t("高")}</SelectItem>
-                      <SelectItem value={i18n.t("中")}>{i18n.t("中")}</SelectItem>
-                      <SelectItem value={i18n.t("低")}>{i18n.t("低")}</SelectItem>
+                      <SelectItem value="高">{i18n.t("高")}</SelectItem>
+                      <SelectItem value="中">{i18n.t("中")}</SelectItem>
+                      <SelectItem value="低">{i18n.t("低")}</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
