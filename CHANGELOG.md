@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.7.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.6.0...v1.7.0) (2026-12-17)
+
+
+### Features
+
+* **overview:** hide hero amounts by default with eye toggle ([085d1fa](https://github.com/AtlanticF/pwt-terminal/commit/085d1fa257672f7da76aaaeb4fd44d2639d08bc3))
+* **overview:** hide hero amounts by default with eye toggle ([aed576e](https://github.com/AtlanticF/pwt-terminal/commit/aed576ea20d7fa08653f8e418d4374dcc10542cc))
+* **ui:** improve cloud-to-local engine connection UX ([71504bb](https://github.com/AtlanticF/pwt-terminal/commit/71504bb8a779e21839f6b1f392c4aca6b486df9d))
+* **ui:** 云端与本机引擎连接体验优化 ([1970334](https://github.com/AtlanticF/pwt-terminal/commit/1970334be295ac42cff1d8c2c9a10726fecb8339))
+
 ## [1.6.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.5.0...v1.6.0) (2026-12-09)
 
 
