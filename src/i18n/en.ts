@@ -848,6 +848,7 @@ export const en: Record<string, string> = {
   "选择单个月份可做必要性拆解与 AI 分析": "Select a single month for necessity breakdown and AI analysis",
   "选择单个月份可查看月度分析": "Select a single month to view analysis",
   "选择单个月份后生成分析": "Select a single month to generate analysis",
+  "今天": "Today",
   "选择日期": "Select date",
   "选择月份": "Select month",
   "选择类别": "Select category",
