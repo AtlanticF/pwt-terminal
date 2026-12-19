@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.7.0...v1.8.0) (2026-12-19)
+
+
+### Features
+
+* **ui:** localize date picker and add Today shortcut ([#19](https://github.com/AtlanticF/pwt-terminal/issues/19)) ([2264980](https://github.com/AtlanticF/pwt-terminal/commit/22649804ab2d249d5f3e5db6d1c94b0f9f5b3d4f))
+
+
+### Bug Fixes
+
+* **risk:** use canonical level keys so English locale cannot crash ([5dfdf50](https://github.com/AtlanticF/pwt-terminal/commit/5dfdf501b9b957f0971971b3ae8175349b2d6dd4))
+* **risk:** use canonical level keys so English locale cannot crash ([134f62c](https://github.com/AtlanticF/pwt-terminal/commit/134f62cf2fbe82c62aa5760ed329585858b981ba))
+
 ## [1.7.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 
