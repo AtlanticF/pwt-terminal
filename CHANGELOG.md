@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.8.0...v1.9.0) (2026-12-21)
+
+
+### Features
+
+* **ledger:** optionally tag cash flows with funding accounts ([#20](https://github.com/AtlanticF/pwt-terminal/issues/20)) ([60fbac9](https://github.com/AtlanticF/pwt-terminal/commit/60fbac92568c0635dcff06c126ddd8aa8add14ff))
+
 ## [1.8.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.7.0...v1.8.0) (2026-12-19)
 
 
