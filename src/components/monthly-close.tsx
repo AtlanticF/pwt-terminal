@@ -20,7 +20,12 @@ import {
 
 import { MonthlyCloseDialog } from "@/components/monthly-close-dialog"
 import { CNY } from "@/components/copyable-number"
-import type { AssetAccount, CashFlowRecord, MonthlyCloseRecord } from "@/data/types"
+import type {
+  AccountTxn,
+  AssetAccount,
+  CashFlowRecord,
+  MonthlyCloseRecord,
+} from "@/data/types"
 
 function deltaBadge(current: number, previous: number | undefined) {
   if (previous === undefined) return null
@@ -41,6 +46,8 @@ export function MonthlyClose({
   accounts,
   suggestedLiabilities,
   cashFlows,
+  closes,
+  accountTxns,
 }: {
   records: MonthlyCloseRecord[]
   onAdd: (record: MonthlyCloseRecord) => void
@@ -48,6 +55,8 @@ export function MonthlyClose({
   accounts: AssetAccount[]
   suggestedLiabilities: number
   cashFlows: CashFlowRecord[]
+  closes: MonthlyCloseRecord[]
+  accountTxns: AccountTxn[]
 }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [expanded, setExpanded] = useState<string>()
@@ -240,6 +249,8 @@ export function MonthlyClose({
         accounts={accounts}
         suggestedLiabilities={suggestedLiabilities}
         cashFlows={cashFlows}
+        closes={closes}
+        accountTxns={accountTxns}
       />
       {confirmDialog}
     </TableCard>

@@ -34,7 +34,7 @@ Most money apps want your data in their cloud. PWT flips that around: the UI is 
 | Module | What it does |
 | --- | --- |
 | **Overview** | Net worth pulse, asset allocation, liquidity / risk tiers, concentration alerts |
-| **Cash Flow** | Daily ledger with custom categories, split transactions, category breakdown donut, daily stats |
+| **Cash Flow** | Daily ledger with custom categories, optional cash-account tags, split transactions, category breakdown donut, daily stats |
 | **Asset Accounts** | Account registry; balances come from the last monthly closing snapshot |
 | **Monthly Closing** | Record each account's period-end balance; auto-derive valuation changes |
 | **Reconciliation** | Check whether MoM net worth = net cash flow + net account activity + valuation change + adjustments |

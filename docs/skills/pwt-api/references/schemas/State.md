@@ -15,3 +15,4 @@
 | `reconciles` | ReconcileRecord[] | Yes |  |
 | `monthlyAnalyses` | MonthAnalysis[] | Yes |  |
 | `cashFlowCategories` | any | Yes |  |
+| `ledgerSettings` | LedgerSettings | No |  |

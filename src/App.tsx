@@ -60,10 +60,12 @@ import { localizedNavItem, type ViewKey } from "@/config/navigation"
 
 import {
   DEFAULT_CASH_FLOW_CATEGORIES,
+  DEFAULT_LEDGER_SETTINGS,
   type AccountTxn,
   type AssetAccount,
   type CashFlowCategories,
   type CashFlowRecord,
+  type LedgerSettings,
   type FamilyPayment,
   type FriendReceivable,
   type LiabilityRecord,
@@ -101,6 +103,7 @@ import {
   deleteFamilyDebt,
   fetchCashFlowCategories,
   fetchState,
+  saveLedgerSettings,
   importRecords,
   saveReconcile,
   updateAccount,
@@ -137,6 +140,9 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   const [reconciles, setReconciles] = useState<ReconcileRecord[]>([])
   const [cashFlowCategories, setCashFlowCategories] =
     useState<CashFlowCategories>(DEFAULT_CASH_FLOW_CATEGORIES)
+  const [ledgerSettings, setLedgerSettings] = useState<LedgerSettings>(
+    DEFAULT_LEDGER_SETTINGS
+  )
   const [ledgerRequest, setLedgerRequest] = useState<{
     id: string
     accountId: string
@@ -175,6 +181,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         setCashFlows(state.cashFlows ?? [])
         setAccountTxns(state.accountTxns ?? [])
         setReconciles(state.reconciles ?? [])
+        setLedgerSettings(state.ledgerSettings ?? DEFAULT_LEDGER_SETTINGS)
         reportLedgerSync("ready")
       })
       .catch((err) => {
@@ -431,8 +438,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
   // —— 现金流量 ——
   async function handleAddCashFlow(record: CashFlowRecord) {
     try {
-      await createCashFlow(record)
-      setCashFlows((prev) => [record, ...prev])
+      const saved = await createCashFlow(record)
+      setCashFlows((prev) => [saved, ...prev])
       toast.success(i18n.t("流水已录入"), { description: `${record.date} · ${record.category}` })
     } catch (err) {
       reportError(i18n.t("保存"))(err)
@@ -441,9 +448,9 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
 
   async function handleUpdateCashFlow(record: CashFlowRecord) {
     try {
-      await updateCashFlow(record)
+      const saved = await updateCashFlow(record)
       setCashFlows((prev) =>
-        prev.map((c) => (c.id === record.id ? record : c))
+        prev.map((c) => (c.id === record.id ? saved : c))
       )
       toast.success(i18n.t("流水已更新"))
     } catch (err) {
@@ -552,6 +559,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     setCashFlows(state.cashFlows ?? [])
     setAccountTxns(state.accountTxns ?? [])
     setReconciles(state.reconciles ?? [])
+    setLedgerSettings(state.ledgerSettings ?? DEFAULT_LEDGER_SETTINGS)
     const total =
       result.imported.accounts +
       result.imported.liabilities +
@@ -692,6 +700,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
             totalLiabilities={totalLiabilities}
             netAssets={netAssets}
             categories={cashFlowCategories}
+            ledgerSettings={ledgerSettings}
             onQuickAdd={handleAddCashFlow}
             onSplit={(record) => {
               setSplitRecord(record)
@@ -740,10 +749,21 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
           <CashFlow
             records={cashFlows}
             categories={cashFlowCategories}
+            accounts={accounts}
+            settings={ledgerSettings}
             onAdd={handleAddCashFlow}
             onUpdate={handleUpdateCashFlow}
             onDelete={handleDeleteCashFlow}
             onCategoriesChange={handleCategoriesChange}
+            onSettingsChange={async (next) => {
+              try {
+                const saved = await saveLedgerSettings(next)
+                setLedgerSettings(saved)
+                toast.success(i18n.t("默认账户已保存"))
+              } catch (err) {
+                reportError(i18n.t("保存"))(err)
+              }
+            }}
           />
         )
       case "receivables":
@@ -793,6 +813,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
             accounts={closeAccounts}
             suggestedLiabilities={totalLiabilities}
             cashFlows={cashFlows}
+            closes={monthlyClose}
+            accountTxns={accountTxns}
           />
         )
       default:
@@ -933,6 +955,8 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         onOpenChange={setImportOpen}
         onImported={handleImport}
         categories={cashFlowCategories}
+        accounts={accounts}
+        existingCashFlows={cashFlows}
       />
 
       <SplitDialog

@@ -1,5 +1,7 @@
 import { i18n } from "@/i18n"
 import { ArrowLeftRight, Pencil, Plus, Trash2, Wallet } from "lucide-react"
+import { RatesDialog } from "@/components/rates-dialog"
+import { useState } from "react"
 
 import { ActionButton, RowActions } from "@/components/action-button"
 import { TableCard } from "@/components/table-card"
@@ -42,6 +44,7 @@ export function AccountsTable({
   onRecord: (account: AssetAccount) => void
 }) {
   const { confirm, confirmDialog } = useConfirm()
+  const [ratesOpen, setRatesOpen] = useState(false)
 
   return (
     <TableCard
@@ -49,9 +52,14 @@ export function AccountsTable({
       description={i18n.tpl("共 {0} 个账户 · 金额为最后一次扎账快照，不能在这里修改", accounts.length)}
       icon={Wallet}
       actions={
-        <Button size="sm" onClick={onAdd}>
-          <Plus data-icon="inline-start" />
-          {i18n.t("录入资产")}</Button>
+        <>
+          <Button size="sm" variant="outline" onClick={() => setRatesOpen(true)}>
+            {i18n.t("汇率")}
+          </Button>
+          <Button size="sm" onClick={onAdd}>
+            <Plus data-icon="inline-start" />
+            {i18n.t("录入资产")}</Button>
+        </>
       }
     >
       <CardContent>
@@ -169,6 +177,7 @@ export function AccountsTable({
         )}
       </CardContent>
       {confirmDialog}
+      <RatesDialog open={ratesOpen} onOpenChange={setRatesOpen} />
     </TableCard>
   )
 }

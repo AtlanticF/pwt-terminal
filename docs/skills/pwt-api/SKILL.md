@@ -17,9 +17,9 @@ This API documentation is split into multiple files for on-demand loading.
 
 ```
 references/
-├── resources/   # 12 resource index files
-├── operations/  # 39 operation detail files
-└── schemas/     # 27 schema files
+├── resources/   # 13 resource index files
+├── operations/  # 41 operation detail files
+└── schemas/     # 28 schema files
 ```
 
 **Navigation flow:**
@@ -43,6 +43,7 @@ references/
 ## Resources
 
 - **System** → [references/resources/system.md](references/resources/system.md) (2 ops)
+- **LedgerSettings** → [references/resources/ledgersettings.md](references/resources/ledgersettings.md) (2 ops)
 - **Categories** → [references/resources/categories.md](references/resources/categories.md) (3 ops)
 - **Accounts** → [references/resources/accounts.md](references/resources/accounts.md) (3 ops)
 - **Liabilities** → [references/resources/liabilities.md](references/resources/liabilities.md) (3 ops)

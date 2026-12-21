@@ -6,7 +6,7 @@
 
 **Operation ID:** `put_api_cash_flows_id_`
 
-编辑不改变记录时间：优先用请求带回的 `recordedAt`，其次沿用库中原值。
+编辑不改变记录时间：优先用请求带回的 `recordedAt`，其次沿用库中原值。请求省略 `accountId` 时沿用原值。
 
 ## Parameters
 
@@ -27,6 +27,7 @@
 | `amount` | number | Yes | 金额（元） |
 | `note` | string | No |  |
 | `recordedAt` | string | No | 记录时间 YYYY-MM-DD HH:mm:ss（本地时区），与业务日期相区分 |
+| `accountId` | string | No | 资金账户 id，可空。老数据没有该字段，表示未指定。只做标注，不改对账等式。 |
 
 ## Responses
 

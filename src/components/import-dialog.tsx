@@ -19,7 +19,8 @@ import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { CNY } from "@/components/copyable-number"
 
-import { type CashFlowCategories } from "@/data/types"
+import { type AssetAccount, type CashFlowCategories, type CashFlowRecord } from "@/data/types"
+import { skipDuplicateCashFlows } from "@/lib/wallet-csv"
 import {
   downloadAssetTemplate,
   downloadCashFlowTemplate,
@@ -38,11 +39,15 @@ export function ImportDialog({
   onOpenChange,
   onImported,
   categories,
+  accounts = [],
+  existingCashFlows = [],
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onImported: (parsed: ParsedImport) => void
   categories?: CashFlowCategories
+  accounts?: AssetAccount[]
+  existingCashFlows?: CashFlowRecord[]
 }) {
 const TEMPLATES = [
   { label: i18n.t("资产账单模板"), download: downloadAssetTemplate },
@@ -73,8 +78,19 @@ const TEMPLATES = [
     setError("")
     setFileName(file.name)
     try {
-      const text = await file.text()
-      const result = parseBillCsv(text, categories)
+      const buffer = await file.arrayBuffer()
+      const utf8 = new TextDecoder("utf-8").decode(buffer)
+      const text = utf8.includes("\uFFFD")
+        ? new TextDecoder("gbk").decode(buffer)
+        : utf8
+      const result = parseBillCsv(text, categories, accounts)
+      if (result.wallet) {
+        const deduped = skipDuplicateCashFlows(result.cashFlows, existingCashFlows)
+        result.cashFlows = deduped.kept
+        if (deduped.skipped > 0) {
+          result.errors.push(i18n.tpl("已跳过 {0} 条重复流水", deduped.skipped))
+        }
+      }
       const count =
         result.accounts.length +
         result.liabilities.length +
@@ -133,7 +149,7 @@ const TEMPLATES = [
         <DialogHeader>
           <DialogTitle>{i18n.t("导入账单")}</DialogTitle>
           <DialogDescription>
-            {i18n.t("先下载标准化模板，按格式填写后上传 CSV 文件，批量导入资产、负债或现金流记录。")}</DialogDescription>
+            {i18n.t("可导入标准化模板，也可直接上传支付宝 / 微信导出的 CSV。账户列可空，旧模板仍然可用。")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">

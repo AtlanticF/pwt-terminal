@@ -1,5 +1,5 @@
 // CSV 解析与标准化账单模板下载
-// 模板列（现金流）：日期,类型,分类,金额,备注,记录时间（第 6 列可选，留空=导入时刻）
+// 模板列（现金流）：日期,类型,分类,金额,备注,记录时间（第 6 列可选）,账户（第 7 列可选）
 // 模板列（资产）：名称,类别,币种,金额,折合人民币,风险,流动性,标签,日期,备注
 // 模板列（负债）：名称,类别,币种,金额,折合人民币,日期,备注
 
@@ -7,7 +7,6 @@ import { normalizeRecordedAt } from "@/lib/datetime"
 import {
   categories,
   currencies,
-  exchangeRates,
   inflowCategories,
   outflowCategories,
   type AssetAccount,
@@ -15,59 +14,31 @@ import {
   type CashFlowRecord,
   type LiabilityRecord,
 } from "@/data/types"
+import { getExchangeRates } from "@/lib/rates"
+import { parseCsv } from "@/lib/parse-csv"
+import { isWalletBill, parseWalletCsv } from "@/lib/wallet-csv"
 
-/** 解析一段 CSV 文本为二维数组（支持引号包裹、转义引号、BOM、\r\n） */
-export function parseCsv(text: string): string[][] {
-  const src = text.replace(/^\uFEFF/, "")
-  const rows: string[][] = []
-  let row: string[] = []
-  let field = ""
-  let inQuotes = false
-
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i]
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"'
-          i++
-        } else {
-          inQuotes = false
-        }
-      } else {
-        field += ch
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true
-      } else if (ch === ",") {
-        row.push(field)
-        field = ""
-      } else if (ch === "\n") {
-        row.push(field)
-        rows.push(row)
-        row = []
-        field = ""
-      } else if (ch === "\r") {
-        // 跳过，等待 \n
-      } else {
-        field += ch
-      }
-    }
-  }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field)
-    rows.push(row)
-  }
-  return rows.filter((r) => r.some((c) => c.trim() !== ""))
-}
+export { parseCsv }
 
 const HEADER_KEYWORDS = ["名称", "金额", "币种", "类别"]
+
+function isCashFlowHeader(cells: string[]): boolean {
+  const trimmed = cells.map((c) => c.trim())
+  return (
+    trimmed.includes("类型") ||
+    trimmed.includes("流入流出") ||
+    trimmed.includes("收支") ||
+    trimmed.map((c) => c.toLowerCase()).includes("type")
+  )
+}
 
 /** 首行是否为表头 */
 function isHeaderRow(cells: string[]): boolean {
   const trimmed = cells.map((c) => c.trim())
-  return HEADER_KEYWORDS.filter((k) => trimmed.includes(k)).length >= 2
+  return (
+    HEADER_KEYWORDS.filter((k) => trimmed.includes(k)).length >= 2 ||
+    isCashFlowHeader(trimmed)
+  )
 }
 
 function toNumber(v: string | undefined): number {
@@ -90,6 +61,7 @@ export interface ParsedImport {
   liabilities: LiabilityRecord[]
   cashFlows: CashFlowRecord[]
   errors: string[]
+  wallet?: boolean
 }
 
 /**
@@ -101,7 +73,8 @@ export interface ParsedImport {
  */
 export function parseBillCsv(
   text: string,
-  customCategories?: CashFlowCategories
+  customCategories?: CashFlowCategories,
+  accounts: AssetAccount[] = []
 ): ParsedImport {
   const result: ParsedImport = {
     accounts: [],
@@ -112,17 +85,21 @@ export function parseBillCsv(
   const rows = parseCsv(text)
   if (rows.length === 0) return result
 
+  if (isWalletBill(rows)) {
+    const wallet = parseWalletCsv(text, accounts, customCategories)
+    result.cashFlows = wallet.cashFlows
+    result.errors = wallet.errors
+    result.wallet = true
+    return result
+  }
+
   const hasHeader = isHeaderRow(rows[0])
   const dataRows = hasHeader ? rows.slice(1) : rows
   if (dataRows.length === 0) return result
 
   const headerCells = hasHeader ? rows[0].map((c) => c.trim()) : []
 
-  const isCashFlowTemplate =
-    headerCells.includes("类型") ||
-    headerCells.includes("流入流出") ||
-    headerCells.includes("收支") ||
-    headerCells.map((c) => c.toLowerCase()).includes("type")
+  const isCashFlowTemplate = isCashFlowHeader(headerCells)
 
   const assetTemplate =
     !isCashFlowTemplate &&
@@ -134,8 +111,8 @@ export function parseBillCsv(
 
   if (isCashFlowTemplate) {
     dataRows.forEach((r, idx) => {
-      // 模板列：日期, 类型, 分类, 金额, 备注, 记录时间（第 6 列可选）
-      const [date, type, category, amount, note, recordedAt] = r.map((c) =>
+      // 模板列：日期, 类型, 分类, 金额, 备注, 记录时间（第 6 列可选）, 账户（第 7 列可选）
+      const [date, type, category, amount, note, recordedAt, account] = r.map((c) =>
         (c ?? "").trim()
       )
       const line = idx + 1
@@ -157,6 +134,9 @@ export function parseBillCsv(
         : (customCategories?.outflow ?? outflowCategories)
       const cat = validCategories.includes(category) ? category : (isInflow ? "其他收入" : "其他支出")
       const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today()
+      const matchedAccount = account
+        ? accounts.find((a) => a.id === account || a.name === account)
+        : undefined
       result.cashFlows.push({
         id: `CF-IMP-${stamp}-${idx}`,
         date: d,
@@ -167,6 +147,7 @@ export function parseBillCsv(
         note: note ?? "",
         // 没填记录时间就按导入时刻算
         recordedAt: normalizeRecordedAt(recordedAt, d),
+        ...(matchedAccount ? { accountId: matchedAccount.id } : {}),
       })
     })
   } else if (assetTemplate) {
@@ -194,7 +175,7 @@ export function parseBillCsv(
         cnyValue:
           Number.isFinite(cnyVal) && cnyVal > 0
             ? cnyVal
-            : Math.round(amt * (exchangeRates[cur] ?? 1)),
+            : Math.round(amt * (getExchangeRates()[cur] ?? 1)),
         risk: risk === "中" || risk === "高" ? risk : "低",
         liquidity: liquidity === "中" || liquidity === "低" ? liquidity : "高",
         tags: tags
@@ -233,7 +214,7 @@ export function parseBillCsv(
         cnyValue:
           Number.isFinite(cnyVal) && cnyVal > 0
             ? cnyVal
-            : Math.round(amt * (exchangeRates[cur] ?? 1)),
+            : Math.round(amt * (getExchangeRates()[cur] ?? 1)),
         date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today(),
         note: note ?? "",
       })
@@ -276,11 +257,11 @@ export function downloadLiabilityTemplate() {
 /** 下载现金流模板 */
 export function downloadCashFlowTemplate() {
   const csv = toCsv(
-    ["日期", "类型", "分类", "金额", "备注", "记录时间"],
+    ["日期", "类型", "分类", "金额", "备注", "记录时间", "账户"],
     [
-      ["2026-09-01", "流入", "工资收入", 25000, "9月工资 · 示例行，可删除", "2026-09-01 09:12:30"],
-      ["2026-09-05", "流出", "居住", 4000, "房租 · 示例行，可删除", "2026-09-05 20:41:08"],
-      ["2026-09-10", "流出", "餐饮", 300, "周末聚餐 · 示例行，可删除", "2026-09-10 21:05:00"],
+      ["2026-09-01", "流入", "工资收入", 25000, "9月工资 · 示例行，可删除", "2026-09-01 09:12:30", ""],
+      ["2026-09-05", "流出", "居住", 4000, "房租 · 示例行，可删除", "2026-09-05 20:41:08", ""],
+      ["2026-09-10", "流出", "餐饮", 300, "周末聚餐 · 示例行，可删除", "2026-09-10 21:05:00", ""],
     ]
   )
   triggerDownload(csv, "现金流模板.csv")

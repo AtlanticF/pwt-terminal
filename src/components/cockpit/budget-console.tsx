@@ -18,8 +18,39 @@ interface Props {
   dailyActual: number[]
 }
 
+const BUDGET_STORAGE_KEY = "pwt:budget-caps"
+
+function loadCaps(month: string, lines: BudgetLine[]): number[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(BUDGET_STORAGE_KEY) || "{}") as Record<
+      string,
+      Record<string, number>
+    >
+    const saved = raw[month]
+    if (!saved) return lines.map((l) => l.cap)
+    return lines.map((l) =>
+      typeof saved[l.key] === "number" ? saved[l.key] : l.cap
+    )
+  } catch {
+    return lines.map((l) => l.cap)
+  }
+}
+
+function saveCaps(month: string, lines: BudgetLine[], caps: number[]) {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(BUDGET_STORAGE_KEY) || "{}") as Record<
+      string,
+      Record<string, number>
+    >
+    raw[month] = Object.fromEntries(lines.map((l, i) => [l.key, caps[i] ?? l.cap]))
+    window.localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(raw))
+  } catch {
+    // 隐私模式写不进去就只留在当前会话
+  }
+}
+
 export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
-  const [caps, setCaps] = useState<number[]>(() => lines.map((l) => l.cap))
+  const [caps, setCaps] = useState<number[]>(() => loadCaps(month, lines))
   const [dragging, setDragging] = useState<number | null>(null)
   // 用 ref 记录实时拖拽目标，避免快速 pointermove 落在 state 更新前丢失
   const draggingRef = useRef<number | null>(null)
@@ -48,9 +79,21 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
     return { budget: budgetPath.join(" "), actual: actualPath.join(" "), x, y, maxV }
   }, [dampedTotal, actualTotal, inflow, days, dailyActual])
 
+  const lineKeys = lines.map((l) => l.key).join("|")
+  const capsKey = `${month}|${lineKeys}`
+  const [prevCapsKey, setPrevCapsKey] = useState(capsKey)
+  if (capsKey !== prevCapsKey) {
+    setPrevCapsKey(capsKey)
+    setCaps(loadCaps(month, lines))
+  }
+
   const setCap = useCallback((idx: number, value: number) => {
-    setCaps((prev) => prev.map((c, i) => (i === idx ? Math.max(0, Math.round(value)) : c)))
-  }, [])
+    setCaps((prev) => {
+      const next = prev.map((c, i) => (i === idx ? Math.max(0, Math.round(value)) : c))
+      saveCaps(month, lines, next)
+      return next
+    })
+  }, [lines, month])
 
   const fromPointer = useCallback(
     (idx: number, clientX: number) => {
@@ -63,7 +106,11 @@ export function BudgetConsole({ lines, inflow, month, dailyActual }: Props) {
     [maxCap, setCap]
   )
 
-  const reset = () => setCaps(lines.map((l) => l.cap))
+  const reset = () => {
+    const next = lines.map((l) => l.cap)
+    setCaps(next)
+    saveCaps(month, lines, next)
+  }
 
   return (
     <section className="panel glass-top flex h-full flex-col overflow-hidden" aria-label={i18n.t("预算控制台")}>

@@ -33,10 +33,10 @@ import {
 import { Info } from "lucide-react"
 
 import { todayDate } from "@/lib/datetime"
+import { getExchangeRates } from "@/lib/rates"
 import {
   categories,
   currencies,
-  exchangeRates,
   type AssetAccount,
   type LiabilityRecord,
   type Liquidity,
@@ -139,7 +139,7 @@ export function EntryDialog({
   }
 
   // 折合人民币：创建模式下按汇率自动换算；用户手动改过则以手动值为准（编辑模式始终用已存值）
-  const rate = exchangeRates[currency] ?? 1
+  const rate = getExchangeRates()[currency] ?? 1
   const autoCny = Math.round((Number(amount) || 0) * rate).toString()
   const effectiveCny = mode === "create" && !manualCny ? autoCny : cnyValue
 

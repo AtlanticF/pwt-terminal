@@ -68,6 +68,10 @@ const EMPTY_DB = {
   reconciles: [],
   monthlyAnalyses: [],
   cashFlowCategories: null, // null = 未自定义，用内置默认分类
+  ledgerSettings: {
+    defaultPayAccountId: "",
+    defaultReceiveAccountId: "",
+  },
 }
 
 // —— 现金流分类（用户在界面里自定义）——
@@ -246,15 +250,41 @@ function readDB() {
       reconciles: Array.isArray(db.reconciles) ? db.reconciles : [],
       monthlyAnalyses: Array.isArray(db.monthlyAnalyses) ? db.monthlyAnalyses : [],
       cashFlowCategories: db.cashFlowCategories ?? null,
+      ledgerSettings: normalizeLedgerSettings(db.ledgerSettings),
     }
   } catch {
     return structuredClone(EMPTY_DB)
   }
 }
 
+function normalizeAccountId(value) {
+  return typeof value === "string" ? value.trim() : ""
+}
+
+function normalizeLedgerSettings(value) {
+  return {
+    defaultPayAccountId: normalizeAccountId(value?.defaultPayAccountId),
+    defaultReceiveAccountId: normalizeAccountId(value?.defaultReceiveAccountId),
+  }
+}
+
+/** 可空账户：空值不落盘，老记录保持原样。 */
+function withOptionalAccountId(record, accountId) {
+  const next = { ...record }
+  const id = normalizeAccountId(accountId)
+  if (id) next.accountId = id
+  else delete next.accountId
+  return next
+}
+
 function writeDB(db) {
   ensureDataFile()
-  writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), "utf-8")
+  const settings = normalizeLedgerSettings(db.ledgerSettings)
+  const out = { ...db, ledgerSettings: settings }
+  if (!settings.defaultPayAccountId && !settings.defaultReceiveAccountId) {
+    delete out.ledgerSettings
+  }
+  writeFileSync(DATA_FILE, JSON.stringify(out, null, 2), "utf-8")
 }
 
 function sendJson(res, status, payload) {
@@ -428,6 +458,16 @@ const server = createServer(async (req, res) => {
     }
 
     // —— 现金流分类（可自定义）——
+    if (req.method === "GET" && path === "/api/ledger-settings") {
+      return sendJson(res, 200, normalizeLedgerSettings(db.ledgerSettings))
+    }
+    if (req.method === "PUT" && path === "/api/ledger-settings") {
+      const body = await readBody(req)
+      db.ledgerSettings = normalizeLedgerSettings(body)
+      writeDB(db)
+      return sendJson(res, 200, db.ledgerSettings)
+    }
+
     if (req.method === "GET" && path === "/api/cash-flow-categories") {
       return sendJson(res, 200, normalizeCategories(db.cashFlowCategories))
     }
@@ -671,10 +711,15 @@ const server = createServer(async (req, res) => {
       ) {
         return sendJson(res, 400, { error: "缺少必要字段（月份 / 类型 / 金额）" })
       }
-      db.cashFlows.unshift({
-        ...body,
-        recordedAt: normalizeRecordedAt(body.recordedAt, body.date),
-      })
+      db.cashFlows.unshift(
+        withOptionalAccountId(
+          {
+            ...body,
+            recordedAt: normalizeRecordedAt(body.recordedAt, body.date),
+          },
+          body.accountId
+        )
+      )
       writeDB(db)
       return sendJson(res, 201, db.cashFlows[0])
     }
@@ -690,10 +735,16 @@ const server = createServer(async (req, res) => {
       }
       // 编辑不该改记录时间：优先用前端原样带回的值，其次用库里原有的值
       const prev = db.cashFlows[index]
-      db.cashFlows[index] = {
-        ...body,
-        recordedAt: normalizeRecordedAt(body.recordedAt ?? prev.recordedAt, body.date ?? prev.date),
-      }
+      // 老客户端不带 accountId 时沿用原值，避免编辑把已标注账户抹掉
+      const nextAccountId =
+        body.accountId === undefined ? prev.accountId : body.accountId
+      db.cashFlows[index] = withOptionalAccountId(
+        {
+          ...body,
+          recordedAt: normalizeRecordedAt(body.recordedAt ?? prev.recordedAt, body.date ?? prev.date),
+        },
+        nextAccountId
+      )
       writeDB(db)
       return sendJson(res, 200, db.cashFlows[index])
     }
@@ -760,6 +811,9 @@ const server = createServer(async (req, res) => {
         note: part.note || `${original.note || original.category}（拆分 ${i + 1}/${cleaned.length}）`,
         // 记录时间沿用原流水：拆的是账目，不是录入动作
         recordedAt: original.recordedAt ?? nowRecordedAt(),
+        ...(normalizeAccountId(original.accountId)
+          ? { accountId: normalizeAccountId(original.accountId) }
+          : {}),
       }))
 
       // 原位插入多笔，替换掉原记录；一次 writeDB 保证原子性
@@ -858,10 +912,15 @@ const server = createServer(async (req, res) => {
             c.type &&
             typeof c.amount === "number"
         )
-        .map((c) => ({
-          ...c,
-          recordedAt: normalizeRecordedAt(c.recordedAt, c.date),
-        }))
+        .map((c) =>
+          withOptionalAccountId(
+            {
+              ...c,
+              recordedAt: normalizeRecordedAt(c.recordedAt, c.date),
+            },
+            c.accountId
+          )
+        )
       if (
         validAccounts.length === 0 &&
         validLiabilities.length === 0 &&
