@@ -27,11 +27,13 @@ import { CNY, CopyableNumber } from "@/components/copyable-number"
 import { Wallet } from "lucide-react"
 
 import type {
+  AccountTxn,
   AssetAccount,
   CashFlowRecord,
   MonthlyCloseEntry,
   MonthlyCloseRecord,
 } from "@/data/types"
+import { suggestCashBalances } from "@/lib/cash-account"
 import { todayDate } from "@/lib/datetime"
 import { formatCNY } from "@/lib/format"
 
@@ -42,6 +44,8 @@ export function MonthlyCloseDialog({
   accounts,
   suggestedLiabilities,
   cashFlows,
+  closes,
+  accountTxns,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -49,6 +53,8 @@ export function MonthlyCloseDialog({
   accounts: AssetAccount[]
   suggestedLiabilities: number
   cashFlows: CashFlowRecord[]
+  closes: MonthlyCloseRecord[]
+  accountTxns: AccountTxn[]
 }) {
   const [month, setMonth] = useState("")
   const [date, setDate] = useState("")
@@ -91,6 +97,24 @@ export function MonthlyCloseDialog({
         return sum + (Number.isNaN(value) ? 0 : value)
       }, 0),
     [accounts, amounts, included]
+  )
+
+  const suggestions = useMemo(
+    () =>
+      month
+        ? suggestCashBalances({
+            month,
+            accounts,
+            closes,
+            cashFlows,
+            accountTxns,
+          })
+        : null,
+    [month, accounts, closes, cashFlows, accountTxns]
+  )
+  const suggestionById = useMemo(
+    () => new Map((suggestions?.items ?? []).map((item) => [item.accountId, item])),
+    [suggestions]
   )
 
   const cashFlowStats = useMemo(() => {
@@ -161,7 +185,7 @@ export function MonthlyCloseDialog({
           <Field>
             <FieldLabel>{i18n.t("各账户期末余额（元，折合人民币）")}</FieldLabel>
             <FieldDescription>
-              {i18n.t("已默认带出最后一次扎账金额，逐个核对后修改。")}</FieldDescription>
+              {i18n.t("已默认带出最后一次扎账金额，逐个核对后修改。现金账户会给出建议余额，不会自动覆盖。")}</FieldDescription>
             {accounts.length === 0 ? (
               <EmptyState
                 icon={Wallet}
@@ -202,20 +226,39 @@ export function MonthlyCloseDialog({
                           </span>
                         </span>
                       </div>
-                      <Input
-                        type="number"
-                        inputMode="decimal"
-                        aria-label={i18n.tpl("{0} 期末余额", acc.name)}
-                        className="w-36 text-right tabular-nums"
-                        value={amounts[acc.id] ?? ""}
-                        disabled={!checked}
-                        onChange={(e) =>
-                          setAmounts((prev) => ({
-                            ...prev,
-                            [acc.id]: e.target.value,
-                          }))
-                        }
-                      />
+                      <div className="flex flex-col items-end gap-1">
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          aria-label={i18n.tpl("{0} 期末余额", acc.name)}
+                          className="w-36 text-right tabular-nums"
+                          value={amounts[acc.id] ?? ""}
+                          disabled={!checked}
+                          onChange={(e) =>
+                            setAmounts((prev) => ({
+                              ...prev,
+                              [acc.id]: e.target.value,
+                            }))
+                          }
+                        />
+                        {suggestionById.get(acc.id) ? (
+                          <button
+                            type="button"
+                            className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+                            disabled={!checked}
+                            onClick={() =>
+                              setAmounts((prev) => ({
+                                ...prev,
+                                [acc.id]: String(
+                                  Math.round(suggestionById.get(acc.id)!.suggested)
+                                ),
+                              }))
+                            }
+                          >
+                            {i18n.tpl("建议 {0}", formatCNY(suggestionById.get(acc.id)!.suggested))}
+                          </button>
+                        ) : null}
+                      </div>
                     </label>
                   )
                 })}
@@ -234,6 +277,12 @@ export function MonthlyCloseDialog({
                     <CNY value={cashFlowStats.net} signed />
                     {!hasRecords
                       ? i18n.t(" — 当月暂无现金流记录，可在「现金流」模块补录后再来扎账。")
+                      : ""}
+                    {suggestions && suggestions.unspecifiedCount > 0
+                      ? i18n.tpl(
+                          " 另有 {0} 笔未指定账户，未计入建议余额。",
+                          suggestions.unspecifiedCount
+                        )
                       : ""}
                   </AlertDescription>
                 </Alert>

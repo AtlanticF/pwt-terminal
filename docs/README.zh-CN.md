@@ -32,7 +32,7 @@ node server/index.mjs --data-dir ./custom-data     # 自定义数据目录
 ## 给 Agent 接入：OpenAPI + Skill
 
 服务端接口按 **OpenAPI 3.1** 规范维护在 [`docs/openapi.yaml`](openapi.yaml)
-（28 个路径 / 39 个操作 / 27 个 schema，全部 `$ref` 已校验可解析），涵盖全部 `/api/*` 路由、
+（29 个路径 / 41 个操作 / 28 个 schema，全部 `$ref` 已校验可解析），涵盖全部 `/api/*` 路由、
 请求/响应结构、SSE 进度流约定与错误模型。修改后端路由后请同步更新此文件。
 
 可用 [openapi-to-skills](https://github.com/neutree-ai/openapi-to-skills) 把它转成 Agent Skill，
@@ -51,8 +51,8 @@ node docs/generate-skill.mjs          # 生成 docs/skills/pwt-api/
 cp -R docs/skills/pwt-api ~/.workbuddy/skills/pwt-api   # 安装到 WorkBuddy
 ```
 
-生成结果：`SKILL.md` + `references/{resources(12),operations(39),schemas(27)}`，
-共 77 个按需加载文件 + 一份原始规范副本，agent 加载 SKILL.md 后按导航逐级读取。
+生成结果：`SKILL.md` + `references/{resources(13),operations(41),schemas(28)}`，
+共 83 个按需加载文件 + 一份原始规范副本，agent 加载 SKILL.md 后按导航逐级读取。
 
 ## 账单拆分
 
@@ -166,6 +166,18 @@ AI_MODEL=deepseek-chat
 
 所有金额、占比、健康分由服务端确定性公式计算，模型只负责定性判断与文案，
 避免模型算错账。结构定义：`src/data/analysis.ts`（前端）× `server/analysis.mjs`（服务端）。
+
+## 现金流账户标注（向后兼容）
+
+现金流可以可选地挂上资金账户（`accountId`）。这是标注，不是第二本账：
+
+- 老流水没有该字段，界面显示「未指定」，对账等式不变
+- 不回填历史数据，也不根据现金流自动生成账户收支
+- 新建时可设默认付款 / 收款账户；备注里的「余额宝」「工行尾号」会尝试自动带上
+- 月度扎账仍默认带出上次余额；现金账户额外给出建议余额，点一下才填入
+- CSV 模板第 7 列「账户」可空；也可直接导入支付宝 / 微信导出的 CSV
+
+接口：`GET / PUT /api/ledger-settings`。`GET /api/state` 会带上 `ledgerSettings`。
 
 ## 国际化（i18n）
 

@@ -5,7 +5,13 @@ import { toast } from "sonner"
 import { Amount } from "./amount"
 import { AnimatedNumber } from "./animated-number"
 import type { LedgerRow } from "@/lib/cockpit"
-import type { CashFlowCategories, CashFlowRecord } from "@/data/types"
+import type {
+  AssetAccount,
+  CashFlowCategories,
+  CashFlowRecord,
+  LedgerSettings,
+} from "@/data/types"
+import { resolveAccountId } from "@/lib/cash-account"
 import { nowRecordedAt, todayDate } from "@/lib/datetime"
 import { cn } from "@/lib/utils"
 
@@ -21,13 +27,15 @@ interface Props {
   rows: LedgerRow[]
   month: string
   categories: CashFlowCategories
+  accounts: AssetAccount[]
+  settings: LedgerSettings
   onQuickAdd: (record: CashFlowRecord) => void
   /** 从展示行 id 取回原始流水，供拆分弹窗使用 */
   getRecord: (id: string) => CashFlowRecord | undefined
   onSplit: (record: CashFlowRecord) => void
 }
 
-export function LedgerStream({ rows, month, categories, onQuickAdd, getRecord, onSplit }: Props) {
+export function LedgerStream({ rows, month, categories, accounts, settings, onQuickAdd, getRecord, onSplit }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<"all" | "inflow" | "outflow">("all")
   const [selected, setSelected] = useState<number | null>(null)
@@ -94,6 +102,13 @@ export function LedgerStream({ rows, month, categories, onQuickAdd, getRecord, o
     const date = todayDate()
     const cats = qType === "inflow" ? categories.inflow : categories.outflow
     const category = cats.includes(qCategory) ? qCategory : (cats[0] ?? i18n.t("其他支出"))
+    const note = qNote.trim() || i18n.t("终端快速记一笔")
+    const accountId = resolveAccountId({
+      note,
+      type: qType,
+      accounts,
+      settings,
+    })
     onQuickAdd({
       id: `CF-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       date,
@@ -101,8 +116,9 @@ export function LedgerStream({ rows, month, categories, onQuickAdd, getRecord, o
       type: qType,
       category,
       amount,
-      note: qNote.trim() || i18n.t("终端快速记一笔"),
+      note,
       recordedAt: nowRecordedAt(),
+      ...(accountId ? { accountId } : {}),
     })
     setQuickOpen(false)
     setQAmount("")

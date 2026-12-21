@@ -31,6 +31,8 @@ tags:
     description: 健康检查与整体状态
   - name: Categories
     description: 现金流分类（可自定义）
+  - name: LedgerSettings
+    description: 日常收付款默认账户
   - name: Accounts
     description: 资产账户
   - name: Liabilities
@@ -84,6 +86,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/State"
+
+  /api/ledger-settings:
+    get:
+      tags: [LedgerSettings]
+      summary: 读取默认资金账户
+      description: 未设置时两个字段都是空字符串。不影响历史流水。
+      responses:
+        "200":
+          description: 当前默认账户
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerSettings"
+    put:
+      tags: [LedgerSettings]
+      summary: 保存默认资金账户
+      description: 空字符串表示取消默认。不会改写已有现金流。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LedgerSettings"
+      responses:
+        "200":
+          description: 保存后的设置
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerSettings"
 
   /api/cash-flow-categories:
     get:
@@ -251,7 +283,7 @@ paths:
     post:
       tags: [CashFlows]
       summary: 新增一笔现金流
-      description: 必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。
+      description: 必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。`accountId` 可空，空值不落盘。
       requestBody:
         $ref: "#/components/requestBodies/CashFlow"
       responses:
@@ -270,7 +302,7 @@ paths:
     put:
       tags: [CashFlows]
       summary: 更新一笔现金流
-      description: 编辑不改变记录时间：优先用请求带回的 `recordedAt`，其次沿用库中原值。
+      description: 编辑不改变记录时间：优先用请求带回的 `recordedAt`，其次沿用库中原值。请求省略 `accountId` 时沿用原值。
       requestBody:
         $ref: "#/components/requestBodies/CashFlow"
       responses:
@@ -299,7 +331,7 @@ paths:
       summary: 拆分一笔现金流为多笔（原子替换）
       description: |
         把原流水替换成一组新流水，合计金额必须等于原金额（按「分」比较，允许浮点误差）。
-        新记录沿用原记录的日期、月份、类型与 `recordedAt`；备注为空时自动填「原备注（拆分 i/n）」。
+        新记录沿用原记录的日期、月份、类型、`recordedAt` 与可空的 `accountId`；备注为空时自动填「原备注（拆分 i/n）」。
         至少 2 笔、每笔金额 > 0、每笔必须有分类；任一条不满足即返回 400 且不修改任何数据。
       requestBody:
         required: true
@@ -829,6 +861,8 @@ components:
             - $ref: "#/components/schemas/CashFlowCategories"
             - type: "null"
               description: null 表示尚未自定义，使用内置默认
+        ledgerSettings:
+          $ref: "#/components/schemas/LedgerSettings"
 
     AssetAccount:
       type: object
@@ -921,6 +955,20 @@ components:
         recordedAt:
           type: string
           description: 记录时间 YYYY-MM-DD HH:mm:ss（本地时区），与业务日期相区分
+        accountId:
+          type: string
+          description: 资金账户 id，可空。老数据没有该字段，表示未指定。只做标注，不改对账等式。
+
+    LedgerSettings:
+      type: object
+      required: [defaultPayAccountId, defaultReceiveAccountId]
+      properties:
+        defaultPayAccountId:
+          type: string
+          description: 日常付款默认账户，空字符串表示未设置
+        defaultReceiveAccountId:
+          type: string
+          description: 日常收款默认账户，空字符串表示未设置
 
     SplitRequest:
       type: object

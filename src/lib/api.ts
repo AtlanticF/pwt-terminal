@@ -17,6 +17,7 @@ import type {
   FamilyDebt,
   FamilyPayment,
   FriendReceivable,
+  LedgerSettings,
   LiabilityRecord,
   MonthlyCloseRecord,
 } from "@/data/types"
@@ -31,6 +32,7 @@ export interface FinanceState {
   cashFlows: CashFlowRecord[]
   accountTxns: AccountTxn[]
   reconciles: ReconcileRecord[]
+  ledgerSettings?: LedgerSettings
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -73,6 +75,19 @@ export async function saveCashFlowCategories(payload: {
       body: JSON.stringify(payload),
     }
   )
+}
+
+export async function fetchLedgerSettings(): Promise<LedgerSettings> {
+  return request<LedgerSettings>("/api/ledger-settings")
+}
+
+export async function saveLedgerSettings(
+  settings: LedgerSettings
+): Promise<LedgerSettings> {
+  return request<LedgerSettings>("/api/ledger-settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  })
 }
 
 /** 恢复内置默认分类 */

@@ -16,6 +16,7 @@ import type {
   AssetAccount,
   CashFlowCategories,
   CashFlowRecord,
+  LedgerSettings,
   MonthlyCloseRecord,
 } from "@/data/types"
 import { Amount } from "./amount"
@@ -37,6 +38,7 @@ interface Props {
   totalLiabilities: number
   netAssets: number
   categories: CashFlowCategories
+  ledgerSettings: LedgerSettings
   onQuickAdd: (record: CashFlowRecord) => void
   onSplit: (record: CashFlowRecord) => void
 }
@@ -49,6 +51,7 @@ export function WealthCockpit({
   totalLiabilities,
   netAssets,
   categories,
+  ledgerSettings,
   onQuickAdd,
   onSplit,
 }: Props) {
@@ -236,6 +239,8 @@ export function WealthCockpit({
           rows={ledger}
           month={period}
           categories={categories}
+          accounts={accounts}
+          settings={ledgerSettings}
           onQuickAdd={onQuickAdd}
           getRecord={(id) => records.find((r) => r.id === id)}
           onSplit={onSplit}

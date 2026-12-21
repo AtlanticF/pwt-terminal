@@ -52,6 +52,7 @@ import {
   type ReconcileRecord,
   type ReconcileStatus,
 } from "@/data/types"
+import { unspecifiedNet } from "@/lib/cash-account"
 import { monthLabel } from "@/lib/format"
 import { nowRecordedAt } from "@/lib/datetime"
 import {
@@ -281,6 +282,7 @@ function ReconcileDetail({
   const [fillOpen, setFillOpen] = useState(false)
   const flows = periodOf(cashFlows, row)
   const txns = periodOf(accountTxns, row)
+  const unspecified = unspecifiedNet(flows)
   const staleConfirm = row.status === "matched" && row.kind !== "matched"
   const hasValuationRows = row.valuationItems.some(
     (item) => item.closeDelta !== 0 || item.bookedNet !== 0 || item.transferNet !== 0 || item.valuation !== 0
@@ -347,6 +349,16 @@ function ReconcileDetail({
         {i18n.t("，账户收支 收入")} <CNY value={row.accountIn} /> {i18n.t("− 支出")} <CNY value={row.accountOut} />
         {row.reason ? i18n.tpl("，调整为{0}", getReasonLabel()[row.reason]) : ""}
         {i18n.t("。估值变动按投资账户月末扎账差额，减去已记收支和转账后自动计算；现金账户不计入。\n        转账")}<CNY value={row.transferTotal} /> {i18n.t("不计入账户收支。")}</p>
+      {unspecified.count > 0 ? (
+        <p className="text-xs text-pretty text-muted-foreground">
+          {i18n.tpl(
+            "这期间有 {0} 笔现金流未指定账户，净额",
+            unspecified.count
+          )}{" "}
+          <CNY value={unspecified.net} signed />
+          {i18n.t("。账户标注只用于扎账建议，不改变上面的对账等式。")}
+        </p>
+      ) : null}
       {row.supersededValuationAdjustment !== 0 ? (
         <p className="text-xs text-pretty text-muted-foreground">
           {i18n.t("原先把")} <CNY value={row.supersededValuationAdjustment} signed /> {i18n.t("整笔记成估值变动，已改为按账户自动拆出，这笔填平不再计入等式。")}</p>

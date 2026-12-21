@@ -116,7 +116,26 @@ export interface CashFlowRecord {
    * 和业务发生日期 date 是两回事。老数据由后端按 id 里的时间戳自动回填。
    */
   recordedAt: string
+  /**
+   * 资金账户（AssetAccount.id）。可空：老数据没有这个字段，表示未指定。
+   * 只做标注，不改写对账等式，也不自动生成账户收支。
+   */
+  accountId?: string
 }
+
+/** 日常收付款的默认资金账户。空字符串 = 未设置，记账时账户可空。 */
+export interface LedgerSettings {
+  defaultPayAccountId: string
+  defaultReceiveAccountId: string
+}
+
+export const DEFAULT_LEDGER_SETTINGS: LedgerSettings = {
+  defaultPayAccountId: "",
+  defaultReceiveAccountId: "",
+}
+
+/** 现金类账户才作为日常收付款账户；没有现金类时退回全部账户。 */
+export const CASH_ACCOUNT_CATEGORY = "现金与存款"
 
 // —— 资产账户收支（收入 / 支出 / 账户间转账）——
 // 只做流水记录，不改写扎账快照。期末余额仍由月度扎账登记。

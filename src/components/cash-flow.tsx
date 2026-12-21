@@ -63,12 +63,22 @@ import {
 
 import { CashFlowChart, type CashFlowMonth } from "@/components/charts/cash-flow-chart"
 import { CNY } from "@/components/copyable-number"
+import { LedgerSettingsDialog } from "@/components/ledger-settings-dialog"
 import {
   CATEGORY_BASE_LEVEL,
+  type AssetAccount,
   type CashFlowCategories,
   type CashFlowRecord,
   type CashFlowType,
+  type LedgerSettings,
 } from "@/data/types"
+import {
+  accountIdOf,
+  accountNameOf,
+  cashAccounts,
+  inferAccountId,
+  resolveAccountId,
+} from "@/lib/cash-account"
 import type {
   AiConfig,
   AnalysisProgress,
@@ -100,12 +110,16 @@ function CashFlowDialog({
   onSubmit,
   editing,
   categories,
+  accounts,
+  settings,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (record: CashFlowRecord) => void
   editing?: CashFlowRecord
   categories: CashFlowCategories
+  accounts: AssetAccount[]
+  settings: LedgerSettings
 }) {
   const [type, setType] = useState<CashFlowType>("outflow")
   const [category, setCategory] = useState(categories.outflow[0])
@@ -113,7 +127,10 @@ function CashFlowDialog({
   const [date, setDate] = useState("")
   const [recordedAt, setRecordedAt] = useState("")
   const [note, setNote] = useState("")
+  const [accountId, setAccountId] = useState("")
+  const [accountTouched, setAccountTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const payAccounts = cashAccounts(accounts)
 
   // 打开弹窗 / 切换编辑对象时，在渲染期间同步重置表单（官方推荐的 props 派生状态模式）
   const [prevOpenKey, setPrevOpenKey] = useState<string | undefined>(undefined)
@@ -135,6 +152,17 @@ function CashFlowDialog({
         toRecordedAtInput(editing?.recordedAt) || toRecordedAtInput(nowRecordedAt())
       )
       setNote(editing?.note ?? "")
+      setAccountTouched(Boolean(editing))
+      setAccountId(
+        editing
+          ? accountIdOf(editing)
+          : resolveAccountId({
+              note: "",
+              type: nextType,
+              accounts,
+              settings,
+            })
+      )
     }
   }
 
@@ -151,6 +179,31 @@ function CashFlowDialog({
     const t = v as CashFlowType
     setType(t)
     setCategory(t === "inflow" ? categories.inflow[0] : categories.outflow[0])
+    if (!editing && !accountTouched) {
+      setAccountId(
+        resolveAccountId({
+          note,
+          type: t,
+          accounts,
+          settings,
+        })
+      )
+    }
+  }
+
+  function handleNoteChange(value: string) {
+    setNote(value)
+    if (!editing && !accountTouched) {
+      setAccountId(
+        inferAccountId(value, accounts) ||
+          resolveAccountId({
+            note: "",
+            type,
+            accounts,
+            settings,
+          })
+      )
+    }
   }
 
   function handleSubmit() {
@@ -167,6 +220,7 @@ function CashFlowDialog({
       amount: value,
       note: note.trim(),
       recordedAt: fromRecordedAtInput(recordedAt),
+      accountId: accountId || undefined,
     })
     onOpenChange(false)
   }
@@ -263,12 +317,41 @@ function CashFlowDialog({
           </div>
 
           <Field>
+            <FieldLabel htmlFor="cf-account">{i18n.t("账户")}</FieldLabel>
+            <Select
+              value={accountId || "__none__"}
+              onValueChange={(v) => {
+                setAccountTouched(true)
+                setAccountId(v === "__none__" ? "" : v)
+              }}
+            >
+              <SelectTrigger id="cf-account" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>{i18n.t("资金账户")}</SelectLabel>
+                  <SelectItem value="__none__">{i18n.t("未指定")}</SelectItem>
+                  {payAccounts.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldDescription>
+              {i18n.t("可选。备注里的余额宝、工行尾号会自动带上；不影响对账等式。")}
+            </FieldDescription>
+          </Field>
+
+          <Field>
             <FieldLabel htmlFor="cf-note">{i18n.t("备注")}</FieldLabel>
             <Input
               id="cf-note"
               placeholder={i18n.t("如：发工资 / 交房租 / 朋友还了 2000")}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => handleNoteChange(e.target.value)}
             />
           </Field>
         </FieldGroup>
@@ -286,17 +369,23 @@ function CashFlowDialog({
 export function CashFlow({
   records,
   categories,
+  accounts,
+  settings,
   onAdd,
   onUpdate,
   onDelete,
   onCategoriesChange,
+  onSettingsChange,
 }: {
   records: CashFlowRecord[]
   categories: CashFlowCategories
+  accounts: AssetAccount[]
+  settings: LedgerSettings
   onAdd: (record: CashFlowRecord) => void
   onUpdate: (record: CashFlowRecord) => void
   onDelete: (id: string) => void
   onCategoriesChange: (next: CashFlowCategories) => void
+  onSettingsChange: (next: LedgerSettings) => void
 }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<CashFlowRecord>()
@@ -305,7 +394,9 @@ export function CashFlow({
   const [dayFilter, setDayFilter] = useState<string | null>(null)
   // 分类拆分里点中的分类；非空时下方明细只显示该分类
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
+  const [accountFilter, setAccountFilter] = useState<string>("all")
   const [categoryOpen, setCategoryOpen] = useState(false)
+  const [ledgerSettingsOpen, setLedgerSettingsOpen] = useState(false)
   const { confirm, confirmDialog } = useConfirm()
 
   // —— 月份筛选：可选某个单独月份，也可看全部 ——
@@ -461,8 +552,13 @@ export function CashFlow({
         })
         .filter((r) => (typeFilter === "all" ? true : r.type === typeFilter))
         .filter((r) => (dayFilter ? r.date === dayFilter : true))
-        .filter((r) => (categoryFilter ? r.category === categoryFilter : true)),
-    [monthRecords, typeFilter, dayFilter, categoryFilter]
+        .filter((r) => (categoryFilter ? r.category === categoryFilter : true))
+        .filter((r) => {
+          if (accountFilter === "all") return true
+          if (accountFilter === "none") return !accountIdOf(r)
+          return accountIdOf(r) === accountFilter
+        }),
+    [monthRecords, typeFilter, dayFilter, categoryFilter, accountFilter]
   )
 
   const chartData = useMemo<CashFlowMonth[]>(
@@ -491,6 +587,11 @@ export function CashFlow({
     const parts = [
       dayFilter ? i18n.tpl("只看 {0}", dayFilter) : null,
       categoryFilter ? i18n.tpl("只看分类「{0}」", categoryFilter) : null,
+      accountFilter === "none"
+        ? i18n.t("只看未指定账户")
+        : accountFilter !== "all"
+          ? i18n.tpl("只看账户「{0}」", accountNameOf(accounts, accountFilter) || accountFilter)
+          : null,
     ].filter(Boolean)
     if (parts.length === 0) return ""
     return i18n.tpl("{0} · 按记录时间倒序，在上方图表里再点一次即可取消。", parts.join(" · "))
@@ -576,6 +677,7 @@ export function CashFlow({
     setSelectedMonth(next)
     setDayFilter(null)
     setCategoryFilter(null)
+    setAccountFilter("all")
   }
 
   function handleMonthChange(value: string) {
@@ -583,6 +685,7 @@ export function CashFlow({
     // 换月份就撤掉按日 / 按分类筛选，否则容易对着空列表发呆
     setDayFilter(null)
     setCategoryFilter(null)
+    setAccountFilter("all")
   }
 
   function openCreate() {
@@ -710,6 +813,32 @@ export function CashFlow({
               </SelectContent>
             </Select>
 
+            <Select value={accountFilter} onValueChange={setAccountFilter}>
+              <SelectTrigger className="w-32" aria-label={i18n.t("账户筛选")}>
+                <SelectValue placeholder={i18n.t("全部账户")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>{i18n.t("账户")}</SelectLabel>
+                  <SelectItem value="all">{i18n.t("全部账户")}</SelectItem>
+                  <SelectItem value="none">{i18n.t("未指定")}</SelectItem>
+                  {cashAccounts(accounts).map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLedgerSettingsOpen(true)}
+            >
+              {i18n.t("默认账户")}
+            </Button>
+
             <CategoryManagerButton onClick={() => setCategoryOpen(true)} />
 
             <Button size="sm" onClick={openCreate}>
@@ -740,6 +869,7 @@ export function CashFlow({
                     <TableHead>{i18n.t("日期")}</TableHead>
                     <TableHead>{i18n.t("类型")}</TableHead>
                     <TableHead>{i18n.t("分类")}</TableHead>
+                    <TableHead>{i18n.t("账户")}</TableHead>
                     <TableHead className="text-right">{i18n.t("金额")}</TableHead>
                     <TableHead>{i18n.t("备注")}</TableHead>
                     <TableHead
@@ -773,6 +903,9 @@ export function CashFlow({
                           </Badge>
                         </TableCell>
                         <TableCell className="font-medium">{r.category}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {accountNameOf(accounts, r.accountId) || i18n.t("未指定")}
+                        </TableCell>
                         <TableCell
                           className={cn(
                             "text-right font-medium tabular-nums",
@@ -836,7 +969,17 @@ export function CashFlow({
         }}
         editing={editing}
         categories={categories}
+        accounts={accounts}
+        settings={settings}
         onSubmit={editing ? onUpdate : onAdd}
+      />
+
+      <LedgerSettingsDialog
+        open={ledgerSettingsOpen}
+        onOpenChange={setLedgerSettingsOpen}
+        accounts={accounts}
+        settings={settings}
+        onSave={onSettingsChange}
       />
 
       <CategoryManagerDialog

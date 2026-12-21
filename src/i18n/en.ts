@@ -950,4 +950,35 @@ export const en: Record<string, string> = {
     "Health check passed but ledger data failed to load. Retry the probe or check browser permission for the local API address.",
   "隐藏顶部资产金额": "Hide overview amounts",
   "显示顶部资产金额": "Show overview amounts",
+  "默认账户": "Default accounts",
+  "新建流水时自动带上。可以留空，不影响已有账目。":
+    "Applied to new entries. Leave blank if you prefer; existing records stay unchanged.",
+  "日常付款账户": "Default payment account",
+  "日常收款账户": "Default receiving account",
+  "现金账户": "Cash accounts",
+  "未指定": "Unspecified",
+  "餐饮、交通等日常流出默认从这里出。": "Daily outflows such as meals and transit default to this account.",
+  "资金账户": "Cash account",
+  "可选。备注里的余额宝、工行尾号会自动带上；不影响对账等式。":
+    "Optional. Notes mentioning Yu'e Bao or a bank card tail are filled in automatically. The reconcile equation is unchanged.",
+  "账户筛选": "Filter by account",
+  "全部账户": "All accounts",
+  "只看未指定账户": "Unspecified accounts only",
+  "只看账户「{0}」": "Account “{0}” only",
+  "默认账户已保存": "Default accounts saved",
+  "汇率": "Exchange rates",
+  "只影响之后新录入或导入时的折合人民币，已经扎账的金额不会改写。":
+    "Only affects CNY conversion for new entries and imports. Closed snapshots stay unchanged.",
+  "已默认带出最后一次扎账金额，逐个核对后修改。现金账户会给出建议余额，不会自动覆盖。":
+    "Last closing balances are filled in. Cash accounts also show a suggested balance, which is not applied automatically.",
+  "建议 {0}": "Suggested {0}",
+  " 另有 {0} 笔未指定账户，未计入建议余额。":
+    " {0} entries have no account and are excluded from the suggestion.",
+  "这期间有 {0} 笔现金流未指定账户，净额":
+    "{0} cash-flow entries in this period have no account, net",
+  "。账户标注只用于扎账建议，不改变上面的对账等式。":
+    ". Account tags are only used for closing suggestions and do not change the equation above.",
+  "可导入标准化模板，也可直接上传支付宝 / 微信导出的 CSV。账户列可空，旧模板仍然可用。":
+    "Import the standard templates, or an Alipay / WeChat CSV export. The account column is optional; old templates still work.",
+  "已跳过 {0} 条重复流水": "Skipped {0} duplicate entries",
 }
