@@ -51,7 +51,7 @@ export function listPeriods(records: CashFlowRecord[]): Period[] {
 export function defaultPeriod(periods: Period[]): string {
   const now = currentMonth()
   if (periods.some((p) => p.month === now)) return now
-  return periods[0]?.month ?? ""
+  return periods[0]?.month ?? now
 }
 
 /* ── 资金流向拓扑（桑基） ─────────────────────────────────── */
@@ -408,8 +408,12 @@ export function splitAmount(value: number): {
 }
 
 export function monthDays(month: string): number {
-  const [y, m] = month.split("-").map(Number)
-  return new Date(y, m, 0).getDate()
+  const matched = /^(\d{4})-(\d{2})$/.exec(month)
+  const now = new Date()
+  const y = matched ? Number(matched[1]) : now.getFullYear()
+  const m = matched ? Number(matched[2]) : now.getMonth() + 1
+  const days = new Date(y, m, 0).getDate()
+  return Number.isFinite(days) && days > 0 ? days : 31
 }
 
 /* ── 账户流动性摘要（真实数据） ───────────────────────────── */

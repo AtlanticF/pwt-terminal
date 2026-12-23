@@ -200,6 +200,31 @@ function ensureDataFile() {
   }
 }
 
+/** 接口探测留下的测试流水：id / 备注 / 日期都对上才删，避免误伤真实账。 */
+function isLeftoverProbe(record) {
+  return (
+    record &&
+    record.id === "__probe" &&
+    record.note === "probe" &&
+    record.date === "2099-01-01"
+  )
+}
+
+function ensureProbeRemoved() {
+  if (!existsSync(DATA_FILE)) return
+  try {
+    const raw = JSON.parse(readFileSync(DATA_FILE, "utf-8"))
+    if (!Array.isArray(raw.cashFlows)) return
+    const next = raw.cashFlows.filter((r) => !isLeftoverProbe(r))
+    if (next.length === raw.cashFlows.length) return
+    raw.cashFlows = next
+    writeFileSync(DATA_FILE, JSON.stringify(raw, null, 2), "utf-8")
+    console.log("[finance] 已移除探测用测试流水")
+  } catch {
+    // 文件读不动 / 解析失败就原样放着，交给 readDB 兜底，不做任何写入
+  }
+}
+
 /**
  * 旧版家庭债务数据迁移：
  * - motherDebts → familyDebts，并补齐来源人/亲属关系空字段（由用户在界面补全）
@@ -830,6 +855,37 @@ const server = createServer(async (req, res) => {
       })
     }
 
+    // —— 按确认清单给未指定流水补账户：已标注的不覆盖 ——
+    if (req.method === "POST" && path === "/api/cash-flows/tag-accounts") {
+      const body = await readBody(req)
+      const items = Array.isArray(body?.items) ? body.items : null
+      if (!items) {
+        return sendJson(res, 400, { error: "缺少 items" })
+      }
+      const accountIds = new Set(db.accounts.map((a) => a.id))
+      const indexById = new Map(db.cashFlows.map((c, i) => [c.id, i]))
+      let updated = 0
+      let skipped = 0
+      for (const item of items) {
+        const id = typeof item?.id === "string" ? item.id : ""
+        const accountId = normalizeAccountId(item?.accountId)
+        const index = indexById.get(id)
+        if (
+          index === undefined ||
+          !accountId ||
+          !accountIds.has(accountId) ||
+          normalizeAccountId(db.cashFlows[index].accountId)
+        ) {
+          skipped++
+          continue
+        }
+        db.cashFlows[index] = withOptionalAccountId(db.cashFlows[index], accountId)
+        updated++
+      }
+      if (updated > 0) writeDB(db)
+      return sendJson(res, 200, { updated, skipped })
+    }
+
     // —— 资产账户收支（收入 / 支出 / 转账），不改写扎账快照 ——
     if (req.method === "POST" && path === "/api/account-txns") {
       const body = await readBody(req)
@@ -1108,6 +1164,7 @@ server.listen(PORT, () => {
   ensureDataFile()
   // 历史流水没有记录时间字段，启动时按 id 里的时间戳补一次
   ensureRecordedAt()
+  ensureProbeRemoved()
   console.log(`[PWT] Data directory: ${DATA_DIR}`)
   if (migrated.length > 0) {
     console.log(
