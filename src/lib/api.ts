@@ -263,6 +263,21 @@ export async function splitCashFlow(
   )
 }
 
+export interface TagAccountsResult {
+  updated: number
+  skipped: number
+}
+
+/** 按确认清单给未指定流水补账户；已标注的记录会被跳过 */
+export async function tagCashFlowAccounts(
+  items: Array<{ id: string; accountId: string }>
+): Promise<TagAccountsResult> {
+  return request<TagAccountsResult>("/api/cash-flows/tag-accounts", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  })
+}
+
 export async function createAccountTxn(record: AccountTxn): Promise<AccountTxn> {
   return request<AccountTxn>("/api/account-txns", {
     method: "POST",

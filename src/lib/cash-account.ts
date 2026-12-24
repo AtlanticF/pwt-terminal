@@ -88,6 +88,26 @@ export function unspecifiedCashFlows(records: CashFlowRecord[]): CashFlowRecord[
   return records.filter((r) => !accountIdOf(r))
 }
 
+export interface NoteAccountPreview {
+  record: CashFlowRecord
+  accountId: string
+}
+
+/** 未指定账户、且备注能认出资金账户的流水。认不出的保持原样。 */
+export function previewNoteAccountTags(
+  records: CashFlowRecord[],
+  accounts: AssetAccount[]
+): NoteAccountPreview[] {
+  const out: NoteAccountPreview[] = []
+  for (const record of records) {
+    if (accountIdOf(record)) continue
+    const accountId = inferAccountId(record.note, accounts)
+    if (!accountId) continue
+    out.push({ record, accountId })
+  }
+  return out
+}
+
 export function unspecifiedNet(records: CashFlowRecord[]): {
   count: number
   net: number

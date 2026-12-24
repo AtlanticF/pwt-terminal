@@ -64,6 +64,7 @@ import {
 import { CashFlowChart, type CashFlowMonth } from "@/components/charts/cash-flow-chart"
 import { CNY } from "@/components/copyable-number"
 import { LedgerSettingsDialog } from "@/components/ledger-settings-dialog"
+import { NoteAccountDialog } from "@/components/note-account-dialog"
 import {
   CATEGORY_BASE_LEVEL,
   type AssetAccount,
@@ -376,6 +377,7 @@ export function CashFlow({
   onDelete,
   onCategoriesChange,
   onSettingsChange,
+  onTagAccounts,
 }: {
   records: CashFlowRecord[]
   categories: CashFlowCategories
@@ -386,6 +388,7 @@ export function CashFlow({
   onDelete: (id: string) => void
   onCategoriesChange: (next: CashFlowCategories) => void
   onSettingsChange: (next: LedgerSettings) => void
+  onTagAccounts: (items: Array<{ id: string; accountId: string }>) => void
 }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<CashFlowRecord>()
@@ -397,6 +400,7 @@ export function CashFlow({
   const [accountFilter, setAccountFilter] = useState<string>("all")
   const [categoryOpen, setCategoryOpen] = useState(false)
   const [ledgerSettingsOpen, setLedgerSettingsOpen] = useState(false)
+  const [noteAccountOpen, setNoteAccountOpen] = useState(false)
   const { confirm, confirmDialog } = useConfirm()
 
   // —— 月份筛选：可选某个单独月份，也可看全部 ——
@@ -839,6 +843,14 @@ export function CashFlow({
               {i18n.t("默认账户")}
             </Button>
 
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setNoteAccountOpen(true)}
+            >
+              {i18n.t("按备注补账户")}
+            </Button>
+
             <CategoryManagerButton onClick={() => setCategoryOpen(true)} />
 
             <Button size="sm" onClick={openCreate}>
@@ -980,6 +992,15 @@ export function CashFlow({
         accounts={accounts}
         settings={settings}
         onSave={onSettingsChange}
+      />
+
+      <NoteAccountDialog
+        open={noteAccountOpen}
+        onOpenChange={setNoteAccountOpen}
+        records={records}
+        accounts={accounts}
+        month={selectedMonth}
+        onConfirm={onTagAccounts}
       />
 
       <CategoryManagerDialog
