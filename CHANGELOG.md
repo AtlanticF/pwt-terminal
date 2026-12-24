@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.9.0...v1.10.0) (2026-12-24)
+
+
+### Features
+
+* **ledger:** preview note-based account tags before writing ([#22](https://github.com/AtlanticF/pwt-terminal/issues/22)) ([a3b55ef](https://github.com/AtlanticF/pwt-terminal/commit/a3b55ef39947930cbae5cc201df3664faaa06aa5))
+
 ## [1.9.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.8.0...v1.9.0) (2026-12-21)
 
 
