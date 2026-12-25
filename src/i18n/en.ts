@@ -959,8 +959,8 @@ export const en: Record<string, string> = {
   "未指定": "Unspecified",
   "餐饮、交通等日常流出默认从这里出。": "Daily outflows such as meals and transit default to this account.",
   "资金账户": "Cash account",
-  "可选。备注里的余额宝、工行尾号会自动带上；不影响对账等式。":
-    "Optional. Notes mentioning Yu'e Bao or a bank card tail are filled in automatically. The reconcile equation is unchanged.",
+  "可选。未选时用默认账户；备注推断只在本地 Agent 记账时进行。":
+    "Optional. The default account is used when none is chosen. Note inference happens only when a local agent records entries.",
   "账户筛选": "Filter by account",
   "全部账户": "All accounts",
   "只看未指定账户": "Unspecified accounts only",
@@ -981,13 +981,4 @@ export const en: Record<string, string> = {
   "可导入标准化模板，也可直接上传支付宝 / 微信导出的 CSV。账户列可空，旧模板仍然可用。":
     "Import the standard templates, or an Alipay / WeChat CSV export. The account column is optional; old templates still work.",
   "已跳过 {0} 条重复流水": "Skipped {0} duplicate entries",
-  "按备注补账户": "Tag accounts from notes",
-  "只列出备注能认出账户的未指定流水。确认后才写入，已标注的不会改。":
-    "Only untagged entries whose notes match an account are listed. Nothing is written until you confirm, and tagged entries stay unchanged.",
-  "当前范围里没有能从备注认出账户的未指定流水。":
-    "No untagged entries in this range have notes that match an account.",
-  "全选 {0} 笔": "Select all {0}",
-  "确认补上 {0} 笔": "Tag {0} entries",
-  "已补上 {0} 笔账户": "Tagged {0} entries",
-  "补账户": "Tag accounts",
 }

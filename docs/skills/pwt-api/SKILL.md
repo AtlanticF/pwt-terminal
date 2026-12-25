@@ -1,6 +1,6 @@
 ---
 name: pwt-api
-description: "Interact with the PWT (Private Wealth Terminal) local JSON API. Use when adding or querying assets, liabilities, cash flows, monthly closings, reconciliation, receivables, family payments, or running monthly cash-flow analysis via the /api endpoints."
+description: "Interact with the PWT (Private Wealth Terminal) local JSON API. Use when adding or querying assets, liabilities, cash flows, monthly closings, reconciliation, receivables, family payments, or running monthly cash-flow analysis via the /api endpoints. When recording or tagging cash flows, infer the funding account from GET /api/cash-flows/account-inference."
 license: "Apache-2.0"
 metadata:
   api-version: "1.0.0"
@@ -18,8 +18,8 @@ This API documentation is split into multiple files for on-demand loading.
 ```
 references/
 ├── resources/   # 13 resource index files
-├── operations/  # 42 operation detail files
-└── schemas/     # 30 schema files
+├── operations/  # 43 operation detail files
+└── schemas/     # 31 schema files
 ```
 
 **Navigation flow:**
@@ -39,6 +39,16 @@ references/
 - All writes take a client-generated `id`; the server never auto-increments.
 - `GET /api/state` returns the entire database in one call.
 - Analysis progress streams over SSE at `GET /api/analysis/{month}/stream`.
+- The engine never infers cash-flow `accountId` from notes. When you record or backfill cash flows, `GET /api/cash-flows/account-inference` first and follow the returned `prompt`. The prompt does not depend on cash-flow history: judge each row from that row's own fields and the current cash-account list. Confirm with the user before `POST /api/cash-flows/tag-accounts`.
+
+## Cash flow account inference
+
+Only a local agent infers funding accounts. The UI and engine do not.
+
+1. `GET /api/cash-flows/account-inference` (optional `month=YYYY-MM`)
+2. Follow `prompt`. Do not scan other cash flows to invent keyword rules.
+3. New records: `POST /api/cash-flows` with the inferred `accountId`, or omit it when unsure and no default applies.
+4. History: show the proposed tags, wait for confirmation, then `POST /api/cash-flows/tag-accounts`.
 
 ## Resources
 
@@ -48,7 +58,7 @@ references/
 - **Accounts** → [references/resources/accounts.md](references/resources/accounts.md) (3 ops)
 - **Liabilities** → [references/resources/liabilities.md](references/resources/liabilities.md) (3 ops)
 - **MonthlyClose** → [references/resources/monthlyclose.md](references/resources/monthlyclose.md) (2 ops)
-- **CashFlows** → [references/resources/cashflows.md](references/resources/cashflows.md) (5 ops)
+- **CashFlows** → [references/resources/cashflows.md](references/resources/cashflows.md) (6 ops)
 - **AccountTxns** → [references/resources/accounttxns.md](references/resources/accounttxns.md) (3 ops)
 - **Reconcile** → [references/resources/reconcile.md](references/resources/reconcile.md) (2 ops)
 - **Family** → [references/resources/family.md](references/resources/family.md) (5 ops)

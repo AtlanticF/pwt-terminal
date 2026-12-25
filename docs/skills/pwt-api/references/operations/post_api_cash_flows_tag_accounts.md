@@ -7,7 +7,7 @@
 **Operation ID:** `post_api_cash_flows_tag_accounts`
 
 只给当前没有 `accountId` 的流水补账户。已标注、找不到记录、账户不存在的条目会计入 `skipped`，不会覆盖已有标注。
-预览由客户端按备注推断，本接口只写入用户确认过的清单。
+推断由本地 Agent 按 `GET /api/cash-flows/account-inference` 的 prompt 完成；本接口只写入用户确认过的清单。
 
 ## Request Body
 

@@ -66,6 +66,7 @@ High-signal endpoints:
 
 - `GET /api/health` — probe engine, returns data directory path
 - `GET /api/state` — full ledger snapshot
+- `GET /api/cash-flows/account-inference` — prompt and context for funding-account inference; the engine never infers `accountId` itself
 - Writes use client-generated `id` fields; no auth (local trust only)
 
 Never expose the local engine to the public internet.

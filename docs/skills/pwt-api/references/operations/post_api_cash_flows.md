@@ -7,6 +7,7 @@
 **Operation ID:** `post_api_cash_flows`
 
 必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。`accountId` 可空，空值不落盘。
+服务端不根据备注推断账户。本地 Agent 应先读 `GET /api/cash-flows/account-inference`，按 prompt 决定是否带上 `accountId`。
 
 ## Request Body
 
