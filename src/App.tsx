@@ -106,7 +106,6 @@ import {
   saveLedgerSettings,
   importRecords,
   saveReconcile,
-  tagCashFlowAccounts,
   updateAccount,
   updateAccountTxn,
   updateCashFlow,
@@ -481,19 +480,6 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     }
   }
 
-  async function handleTagCashFlowAccounts(
-    items: Array<{ id: string; accountId: string }>
-  ) {
-    try {
-      const result = await tagCashFlowAccounts(items)
-      const state = await fetchState()
-      setCashFlows(state.cashFlows ?? [])
-      toast.success(i18n.tpl("已补上 {0} 笔账户", result.updated))
-    } catch (err) {
-      reportError(i18n.t("补账户"))(err)
-    }
-  }
-
   // —— 现金流分类（自定义）——
   // renamed > 0 说明服务端把历史流水的分类名一并改了，重新拉一次流水保持同步
   async function handleCategoriesChange(
@@ -778,7 +764,6 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
                 reportError(i18n.t("保存"))(err)
               }
             }}
-            onTagAccounts={handleTagCashFlowAccounts}
           />
         )
       case "receivables":

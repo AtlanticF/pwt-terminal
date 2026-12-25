@@ -39,26 +39,6 @@ export function accountNameOf(
   return accounts.find((a) => a.id === id)?.name ?? ""
 }
 
-/** 从备注猜资金账户。猜不中返回空字符串，不打断记账。 */
-export function inferAccountId(note: string, accounts: AssetAccount[]): string {
-  const text = note || ""
-  const cash = cashAccounts(accounts)
-  if (!text || cash.length === 0) return ""
-
-  if (/余额宝/.test(text)) {
-    const hit = cash.find((a) => a.name.includes("余额宝"))
-    if (hit) return hit.id
-  }
-
-  if (/工行|工商银行|银行卡|尾号\s*\d{4}/.test(text)) {
-    const bank = cash.find((a) => /银行/.test(a.name))
-    if (bank) return bank.id
-  }
-
-  const byName = cash.find((a) => a.name && text.includes(a.name))
-  return byName?.id ?? ""
-}
-
 export function defaultAccountId(
   type: CashFlowType,
   settings: LedgerSettings = DEFAULT_LEDGER_SETTINGS
@@ -68,44 +48,19 @@ export function defaultAccountId(
     : normalizeAccountId(settings.defaultPayAccountId)
 }
 
-/** 新建流水时解析账户：手选 > 备注推断 > 默认账户 > 未指定 */
+/** 新建流水时解析账户：手选 > 默认账户 > 未指定。备注推断只由本地 Agent 做。 */
 export function resolveAccountId(input: {
   explicit?: string
-  note: string
   type: CashFlowType
-  accounts: AssetAccount[]
   settings?: LedgerSettings
 }): string {
   const explicit = normalizeAccountId(input.explicit)
   if (explicit) return explicit
-  return (
-    inferAccountId(input.note, input.accounts) ||
-    defaultAccountId(input.type, input.settings)
-  )
+  return defaultAccountId(input.type, input.settings)
 }
 
 export function unspecifiedCashFlows(records: CashFlowRecord[]): CashFlowRecord[] {
   return records.filter((r) => !accountIdOf(r))
-}
-
-export interface NoteAccountPreview {
-  record: CashFlowRecord
-  accountId: string
-}
-
-/** 未指定账户、且备注能认出资金账户的流水。认不出的保持原样。 */
-export function previewNoteAccountTags(
-  records: CashFlowRecord[],
-  accounts: AssetAccount[]
-): NoteAccountPreview[] {
-  const out: NoteAccountPreview[] = []
-  for (const record of records) {
-    if (accountIdOf(record)) continue
-    const accountId = inferAccountId(record.note, accounts)
-    if (!accountId) continue
-    out.push({ record, accountId })
-  }
-  return out
 }
 
 export function unspecifiedNet(records: CashFlowRecord[]): {
@@ -209,16 +164,13 @@ export function suggestCashBalances(input: {
   return { previousMonth, unspecifiedCount, items }
 }
 
-/** 账单付款方式 → 自己的现金账户 */
-export function matchAccountByChannel(
-  channel: string,
+/** CSV / 账单里的账户栏：只认 id 或账户全名，不做备注推断。 */
+export function matchAccountExact(
+  value: string,
   accounts: AssetAccount[]
 ): string {
-  const text = (channel || "").trim()
+  const text = (value || "").trim()
   if (!text) return ""
-  const inferred = inferAccountId(text, accounts)
-  if (inferred) return inferred
-  const cash = cashAccounts(accounts)
-  const hit = cash.find((a) => text.includes(a.name) || a.name.includes(text))
+  const hit = accounts.find((a) => a.id === text || a.name === text)
   return hit?.id ?? ""
 }

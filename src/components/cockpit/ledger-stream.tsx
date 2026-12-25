@@ -6,7 +6,6 @@ import { Amount } from "./amount"
 import { AnimatedNumber } from "./animated-number"
 import type { LedgerRow } from "@/lib/cockpit"
 import type {
-  AssetAccount,
   CashFlowCategories,
   CashFlowRecord,
   LedgerSettings,
@@ -27,7 +26,6 @@ interface Props {
   rows: LedgerRow[]
   month: string
   categories: CashFlowCategories
-  accounts: AssetAccount[]
   settings: LedgerSettings
   onQuickAdd: (record: CashFlowRecord) => void
   /** 从展示行 id 取回原始流水，供拆分弹窗使用 */
@@ -35,7 +33,7 @@ interface Props {
   onSplit: (record: CashFlowRecord) => void
 }
 
-export function LedgerStream({ rows, month, categories, accounts, settings, onQuickAdd, getRecord, onSplit }: Props) {
+export function LedgerStream({ rows, month, categories, settings, onQuickAdd, getRecord, onSplit }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<"all" | "inflow" | "outflow">("all")
   const [selected, setSelected] = useState<number | null>(null)
@@ -104,9 +102,7 @@ export function LedgerStream({ rows, month, categories, accounts, settings, onQu
     const category = cats.includes(qCategory) ? qCategory : (cats[0] ?? i18n.t("其他支出"))
     const note = qNote.trim() || i18n.t("终端快速记一笔")
     const accountId = resolveAccountId({
-      note,
       type: qType,
-      accounts,
       settings,
     })
     onQuickAdd({

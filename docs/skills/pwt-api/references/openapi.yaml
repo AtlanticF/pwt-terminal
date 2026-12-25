@@ -12,6 +12,7 @@ info:
     - 无鉴权：仅绑定可信本地网络，请勿公网暴露
     - 写操作返回 201（新增）/ 200（更新、删除）；校验失败返回 400，未找到返回 404
     - 所有记录由客户端生成 `id` 后提交，服务端不做自增
+    - 资金账户推断只在本地 Agent 接入时发生：先 `GET /api/cash-flows/account-inference`，按返回的 prompt 判断 `accountId`。引擎和界面都不根据备注推断。推断规则与流水历史无关。
 
     ## 数据模型
     完整 TypeScript 定义见 `src/data/types.ts`（前端）与 `src/data/analysis.ts`（分析结构）。
@@ -279,11 +280,40 @@ paths:
         "200":
           $ref: "#/components/schemas/DeleteResult"
 
+  /api/cash-flows/account-inference:
+    get:
+      tags: [CashFlows]
+      summary: 给本地 Agent 的资金账户推断上下文
+      description: |
+        引擎和界面都不会根据备注推断账户。本地 Agent 记账或补历史账户时必须先读本接口，
+        按返回的 `prompt` 推断 `accountId`。`prompt` 与流水历史无关：只根据当前这一笔自己的字段和当前现金账户名单判断，
+        不要扫描其它现金流来总结关键词。服务端只提供上下文，不写入推断结果。
+        `month` 可空；传入时只返回该月未指定账户的流水。
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: 可选月份 YYYY-MM，只筛选未指定流水
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+      responses:
+        "200":
+          description: 推断 prompt、账户名单、默认账户和未指定流水
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountInferenceContext"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
   /api/cash-flows:
     post:
       tags: [CashFlows]
       summary: 新增一笔现金流
-      description: 必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。`accountId` 可空，空值不落盘。
+      description: |
+        必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。`accountId` 可空，空值不落盘。
+        服务端不根据备注推断账户。本地 Agent 应先读 `GET /api/cash-flows/account-inference`，按 prompt 决定是否带上 `accountId`。
       requestBody:
         $ref: "#/components/requestBodies/CashFlow"
       responses:
@@ -357,7 +387,7 @@ paths:
       summary: 按确认清单给未指定流水补账户
       description: |
         只给当前没有 `accountId` 的流水补账户。已标注、找不到记录、账户不存在的条目会计入 `skipped`，不会覆盖已有标注。
-        预览由客户端按备注推断，本接口只写入用户确认过的清单。
+        推断由本地 Agent 按 `GET /api/cash-flows/account-inference` 的 prompt 完成；本接口只写入用户确认过的清单。
       requestBody:
         required: true
         content:
@@ -981,6 +1011,34 @@ components:
         accountId:
           type: string
           description: 资金账户 id，可空。老数据没有该字段，表示未指定。只做标注，不改对账等式。
+
+    AccountInferenceContext:
+      type: object
+      required: [prompt, cashAccounts, defaultPayAccountId, defaultReceiveAccountId, unspecified]
+      properties:
+        prompt:
+          type: string
+          description: 给本地 Agent 的推断说明。与具体流水内容无关，每次返回同一段。
+        cashAccounts:
+          type: array
+          description: 当前可用于标注的现金账户
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              category: { type: string }
+        defaultPayAccountId:
+          type: string
+          description: 日常付款默认账户，空字符串表示未设置
+        defaultReceiveAccountId:
+          type: string
+          description: 日常收款默认账户，空字符串表示未设置
+        unspecified:
+          type: array
+          description: 尚未标注资金账户的现金流，供 Agent 逐笔推断
+          items: { $ref: "#/components/schemas/CashFlowRecord" }
 
     LedgerSettings:
       type: object

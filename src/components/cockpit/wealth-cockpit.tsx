@@ -239,7 +239,6 @@ export function WealthCockpit({
           rows={ledger}
           month={period}
           categories={categories}
-          accounts={accounts}
           settings={ledgerSettings}
           onQuickAdd={onQuickAdd}
           getRecord={(id) => records.find((r) => r.id === id)}

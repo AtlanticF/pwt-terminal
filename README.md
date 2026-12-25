@@ -34,7 +34,7 @@ Most money apps want your data in their cloud. PWT flips that around: the UI is 
 | Module | What it does |
 | --- | --- |
 | **Overview** | Net worth pulse, asset allocation, liquidity / risk tiers, concentration alerts |
-| **Cash Flow** | Daily ledger with custom categories, optional cash-account tags, note-based tag preview, split transactions, category breakdown donut, daily stats |
+| **Cash Flow** | Daily ledger with custom categories, optional cash-account tags, split transactions, category breakdown donut, daily stats |
 | **Asset Accounts** | Account registry; balances come from the last monthly closing snapshot |
 | **Monthly Closing** | Record each account's period-end balance; auto-derive valuation changes |
 | **Reconciliation** | Check whether MoM net worth = net cash flow + net account activity + valuation change + adjustments |
@@ -105,7 +105,7 @@ The engine splits a month into batches (12 outflows by default, 3 concurrent wor
 
 ## For Agents: OpenAPI + Skill
 
-The full API is specified in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1). A ready-to-use Agent Skill generated from it lives in [`docs/skills/pwt-api/`](docs/skills/pwt-api/SKILL.md). After changing a backend route, regenerate with:
+The full API is specified in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1). A ready-to-use Agent Skill generated from it lives in [`docs/skills/pwt-api/`](docs/skills/pwt-api/SKILL.md). Funding-account inference is agent-only: the skill tells the local agent to call `GET /api/cash-flows/account-inference` and follow the returned prompt. After changing a backend route, regenerate with:
 
 ```bash
 node docs/generate-skill.mjs

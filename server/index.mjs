@@ -293,6 +293,48 @@ function normalizeLedgerSettings(value) {
   }
 }
 
+const CASH_ACCOUNT_CATEGORY = "现金与存款"
+
+/**
+ * 资金账户推断只交给本地 Agent。规则与流水历史无关：
+ * 每次只看当前这一笔自己的字段，以及当前账户名单。
+ */
+const ACCOUNT_INFERENCE_PROMPT = `你是 PWT 的资金账户推断者。账本引擎和界面不会根据备注推断账户。只有你这个本地 Agent 在记账或补账户时做推断。
+
+推断规则与流水数据无关：
+- 不要扫描其它现金流来总结关键词、习惯或映射表
+- 只根据当前这一笔自己的字段（备注、类型、分类、金额、日期）和当前现金账户名单做判断
+- 账户必须来自名单，禁止虚构
+- 认不准就留空，不要猜
+- 已经有 accountId 的记录不要改
+
+新建一笔时：
+1. 调用方已经给出账户 → 用它
+2. 否则按上面的规则推断
+3. 仍无法判断 → 使用该类型的默认付款 / 收款账户
+4. 默认账户也没有 → 省略 accountId
+
+补历史未指定流水时：
+1. 先 GET /api/cash-flows/account-inference 拿到 prompt、账户名单和未指定流水
+2. 逐笔推断，认不准的不要列入
+3. 把拟写入清单给用户确认
+4. 确认后再 POST /api/cash-flows/tag-accounts`
+
+function cashAccountsOf(accounts) {
+  const list = Array.isArray(accounts) ? accounts : []
+  const cash = list.filter((a) => a.category === CASH_ACCOUNT_CATEGORY)
+  return cash.length > 0 ? cash : list
+}
+
+function unspecifiedCashFlows(cashFlows, month) {
+  return (cashFlows ?? []).filter((record) => {
+    if (normalizeAccountId(record.accountId)) return false
+    if (!month) return true
+    const recordMonth = record.month || String(record.date || "").slice(0, 7)
+    return recordMonth === month
+  })
+}
+
 /** 可空账户：空值不落盘，老记录保持原样。 */
 function withOptionalAccountId(record, accountId) {
   const next = { ...record }
@@ -725,6 +767,25 @@ const server = createServer(async (req, res) => {
     }
 
     // —— 现金流量（现金流入 / 流出） ——
+    // 推断上下文只给本地 Agent：引擎自己不根据备注写 accountId。
+    if (req.method === "GET" && path === "/api/cash-flows/account-inference") {
+      const month = url.searchParams.get("month") || ""
+      if (month && !/^\d{4}-\d{2}$/.test(month)) {
+        return sendJson(res, 400, { error: "月份格式应为 YYYY-MM" })
+      }
+      const settings = normalizeLedgerSettings(db.ledgerSettings)
+      return sendJson(res, 200, {
+        prompt: ACCOUNT_INFERENCE_PROMPT,
+        cashAccounts: cashAccountsOf(db.accounts).map((account) => ({
+          id: account.id,
+          name: account.name,
+          category: account.category,
+        })),
+        defaultPayAccountId: settings.defaultPayAccountId,
+        defaultReceiveAccountId: settings.defaultReceiveAccountId,
+        unspecified: unspecifiedCashFlows(db.cashFlows, month),
+      })
+    }
     if (req.method === "POST" && path === "/api/cash-flows") {
       const body = await readBody(req)
       if (

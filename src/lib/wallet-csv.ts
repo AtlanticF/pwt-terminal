@@ -1,7 +1,7 @@
 import type { AssetAccount, CashFlowCategories, CashFlowRecord } from "@/data/types"
 import { inflowCategories, outflowCategories } from "@/data/types"
 import { normalizeRecordedAt } from "@/lib/datetime"
-import { matchAccountByChannel } from "@/lib/cash-account"
+import { matchAccountExact } from "@/lib/cash-account"
 import { parseCsv } from "@/lib/parse-csv"
 
 function cell(row: string[], index: number): string {
@@ -110,7 +110,7 @@ export function parseWalletCsv(
     const kind = iKind >= 0 ? cell(row, iKind) : ""
     const channel = iChannel >= 0 ? cell(row, iChannel) : ""
     const note = [peer, extra, channel].filter(Boolean).join(" · ")
-    const accountId = matchAccountByChannel(`${channel} ${note}`, accounts)
+    const accountId = matchAccountExact(channel, accounts)
 
     cashFlows.push({
       id: `CF-WALLET-${stamp}-${idx}`,
