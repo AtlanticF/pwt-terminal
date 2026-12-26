@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.11.0...v1.12.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** expand the first-run tour into six page-aware steps ([#26](https://github.com/AtlanticF/pwt-terminal/issues/26)) ([ee1ee61](https://github.com/AtlanticF/pwt-terminal/commit/ee1ee61a449e45d36e31340b5538c34fe1bd9219))
+
 ## [1.11.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.10.0...v1.11.0) (2026-12-25)
 
 
