@@ -56,7 +56,7 @@ export function AccountsTable({
           <Button size="sm" variant="outline" onClick={() => setRatesOpen(true)}>
             {i18n.t("汇率")}
           </Button>
-          <Button size="sm" onClick={onAdd}>
+          <Button size="sm" data-tour="accounts-entry" onClick={onAdd}>
             <Plus data-icon="inline-start" />
             {i18n.t("录入资产")}</Button>
         </>

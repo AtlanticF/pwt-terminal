@@ -189,6 +189,7 @@ export function AgentOnboardBar() {
           <div className="pointer-events-auto relative flex max-w-full items-center">
             <button
               type="button"
+              data-tour="agent-onboard"
               onClick={() => setOpen(true)}
               className={cn(
                 "border-[var(--border-active)] bg-[var(--bg-surface)]/95 flex h-11 items-center gap-2.5 border px-3 py-2 shadow-lg backdrop-blur-sm transition-colors hover:bg-[var(--bg-elevated)] sm:gap-3 sm:px-4",
@@ -241,6 +242,7 @@ export function AgentOnboardHeaderChip() {
           type="button"
           variant="outline"
           size="icon"
+          data-tour="agent-onboard"
           className={cn(
             "size-8 shrink-0",
             !copied && "animate-pwt-agent-glow border-[var(--finance-inflow)]/60"

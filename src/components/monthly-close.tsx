@@ -73,7 +73,7 @@ export function MonthlyClose({
       description={i18n.t("每月一次，按账户逐个登记期末余额快照。点击行首箭头查看当月各账户明细。")}
       icon={FileCheck}
       actions={
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
+        <Button size="sm" data-tour="ledger-create" onClick={() => setDialogOpen(true)}>
           <Plus data-icon="inline-start" />
           {i18n.t("新建扎账")}</Button>
       }
