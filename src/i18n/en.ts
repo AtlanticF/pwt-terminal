@@ -872,12 +872,21 @@ export const en: Record<string, string> = {
   "数据留在本机": "Data stays local",
   "账本写在本地 db.json，云端页面只负责展示。请确认顶栏显示「引擎已连接」；若未连接可点此配置本地 API。":
     "Your ledger lives in local db.json; the cloud UI is display-only. Check the header shows Engine connected; if not, open this badge to set the local API.",
-  "先记一笔账": "Record something",
-  "用「录入资产」登记账户，或在侧栏打开「资产账户」「现金流」记录日常收支。":
-    "Use Add asset to register accounts, or open Asset accounts / Cash flow in the sidebar for day-to-day entries.",
-  "月末扎账与对账": "Month-end close & reconcile",
-  "每月在「月度扎账」登记各账户期末余额，再到「对账核验」核对净资产变动是否说得通。":
-    "Each month, enter ending balances under Monthly close, then use Reconcile to verify net worth changes add up.",
+  "先建资产账户": "Create asset accounts first",
+  "在「资产账户」登记银行卡、余额宝这些账户。后面的流水、扎账和对账都围着这些账户转。":
+    "Register accounts such as bank cards and Yu'e Bao under Asset accounts. Cash flow, closing and reconcile all hang off these accounts.",
+  "记下日常收支": "Record daily cash flow",
+  "日常进出记在「现金流」。可以顺手选资金账户；没选就用默认账户。备注推断只在本地 Agent 记账时发生。":
+    "Day-to-day inflows and outflows go in Cash flow. You can pick a funding account, or leave the default. Note inference happens only when a local agent records entries.",
+  "月末扎账": "Close the month",
+  "每月在「月度扎账」登记各账户期末余额。现金账户会给出建议余额，点一下才填入。":
+    "Each month, enter ending balances under Monthly close. Cash accounts also show a suggested balance, which is filled in only when you click it.",
+  "核对账是否做平": "Check that the books add up",
+  "有两个月扎账后，到「对账」看环比净资产是否等于现金流净额加账户收支。对不上再补记或标原因。":
+    "After two monthly closes, open Reconcile to check that the change in net worth equals cash-flow net plus account activity. If it does not, add a missing entry or mark a reason.",
+  "需要时代 Agent 记账": "Let an agent record when you want",
+  "底部「接入 Agent」可以复制上手说明。本地 Agent 能按接口记账，并在需要时推断资金账户。":
+    "The Connect Agent bar at the bottom copies the setup prompt. A local agent can record through the API and infer funding accounts when needed.",
   "重置": "Reset",
   "金额 CNY": "Amount CNY",
   "金额": "Amount",

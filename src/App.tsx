@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Download, Ellipsis, Plus, Upload } from "lucide-react"
 import { toast } from "sonner"
 
@@ -13,6 +13,7 @@ import {
   AgentOnboardProvider,
 } from "@/components/agent-onboard-pill"
 import { OnboardingTour } from "@/components/onboarding-tour"
+import type { TourStepDef } from "@/lib/onboarding-tour"
 import { SplitDialog } from "@/components/split-dialog"
 import type { SplitResult } from "@/lib/api"
 import { PageHeader } from "@/components/page-header"
@@ -158,6 +159,13 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
     useState<LiabilityRecord | undefined>()
   const [view, setView] = useState<ViewKey>("overview")
   const { tourActive, finish: finishWelcome, reopen: reopenWelcome } = useWelcome()
+  const handleTourStep = useCallback((step: TourStepDef) => {
+    setView(step.view)
+  }, [])
+  const handleTourComplete = useCallback(() => {
+    setView("overview")
+    finishWelcome()
+  }, [finishWelcome])
 
   useEffect(() => {
     let cancelled = false
@@ -886,7 +894,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" data-tour="quick-entry" onClick={() => openEntry("asset")}>
+            <Button size="sm" onClick={() => openEntry("asset")}>
               <Plus data-icon="inline-start" />
               {i18n.t("录入资产")}</Button>
             <Separator
@@ -970,7 +978,11 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         onSplit={handleSplitDone}
       />
 
-      <OnboardingTour active={tourActive} onComplete={finishWelcome} />
+      <OnboardingTour
+        active={tourActive}
+        onComplete={handleTourComplete}
+        onStepChange={handleTourStep}
+      />
       <AgentOnboardBar />
     </SidebarProvider>
     </AgentOnboardProvider>

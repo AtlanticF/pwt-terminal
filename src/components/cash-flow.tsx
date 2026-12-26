@@ -825,7 +825,7 @@ export function CashFlow({
 
             <CategoryManagerButton onClick={() => setCategoryOpen(true)} />
 
-            <Button size="sm" onClick={openCreate}>
+            <Button size="sm" data-tour="cashflow-entry" onClick={openCreate}>
               <Plus data-icon="inline-start" />
               {i18n.t("录入收支")}</Button>
           </>

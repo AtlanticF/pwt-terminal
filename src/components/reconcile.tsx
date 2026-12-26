@@ -662,22 +662,25 @@ export function Reconcile({
 
   if (rows.length === 0) {
     return (
-      <EmptyState
-        icon={Scale}
-        title={i18n.t("还不能对账")}
-        description={i18n.t("至少要有两个月的扎账，才能算环比净资产。")}
-        className="py-16"
-      />
+      <div data-tour="reconcile-board">
+        <EmptyState
+          icon={Scale}
+          title={i18n.t("还不能对账")}
+          description={i18n.t("至少要有两个月的扎账，才能算环比净资产。")}
+          className="py-16"
+        />
+      </div>
     )
   }
 
   return (
-    <TableCard
-      title={i18n.t("月度对账")}
-      description={i18n.t("每个月一行。估值变动由投资账户自动算出，剩余差额待确认。")}
-      icon={Scale}
-    >
-      <div className="overflow-x-auto px-(--card-spacing) pb-(--card-spacing)">
+    <div data-tour="reconcile-board">
+      <TableCard
+        title={i18n.t("月度对账")}
+        description={i18n.t("每个月一行。估值变动由投资账户自动算出，剩余差额待确认。")}
+        icon={Scale}
+      >
+        <div className="overflow-x-auto px-(--card-spacing) pb-(--card-spacing)">
         <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
@@ -762,7 +765,8 @@ export function Reconcile({
             </TableBody>
           </Table>
         </div>
-      </div>
-    </TableCard>
+        </div>
+      </TableCard>
+    </div>
   )
 }
