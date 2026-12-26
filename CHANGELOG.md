@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.10.0...v1.11.0) (2026-12-25)
+
+
+### Features
+
+* **ledger:** infer cash-flow accounts only through the local agent ([#24](https://github.com/AtlanticF/pwt-terminal/issues/24)) ([09eb389](https://github.com/AtlanticF/pwt-terminal/commit/09eb38921d0f51afa17b1f61c230be4846dbc258))
+
 ## [1.10.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.9.0...v1.10.0) (2026-12-24)
 
 
