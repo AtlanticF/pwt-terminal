@@ -286,8 +286,9 @@ paths:
       summary: 给本地 Agent 的资金账户推断上下文
       description: |
         引擎和界面都不会根据备注推断账户。本地 Agent 记账或补历史账户时必须先读本接口，
-        按返回的 `prompt` 推断 `accountId`。`prompt` 与流水历史无关：只根据当前这一笔自己的字段和当前现金账户名单判断，
-        不要扫描其它现金流来总结关键词。服务端只提供上下文，不写入推断结果。
+        按返回的 `prompt` 推断 `accountId`。`prompt` 只描述单笔判断，记账流程见 skill。
+        推断与流水历史无关：只根据当前这一笔自己的字段和当前现金账户名单判断。
+        服务端只提供上下文，不写入推断结果。
         `month` 可空；传入时只返回该月未指定账户的流水。
       parameters:
         - name: month
@@ -1018,7 +1019,7 @@ components:
       properties:
         prompt:
           type: string
-          description: 给本地 Agent 的推断说明。与具体流水内容无关，每次返回同一段。
+          description: 英文单笔推断说明，含 instructions 与 few-shot。不含记账流程。与具体流水内容无关，每次返回同一段。
         cashAccounts:
           type: array
           description: 当前可用于标注的现金账户

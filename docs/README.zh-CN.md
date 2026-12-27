@@ -176,7 +176,7 @@ AI_MODEL=deepseek-chat
 - 老流水没有该字段，界面显示「未指定」，对账等式不变
 - 不回填历史数据，也不根据现金流自动生成账户收支
 - 新建时可设默认付款 / 收款账户；界面和引擎都不会根据备注推断账户
-- 备注推断只在本地 Agent 接入时发生：Agent 先读 `GET /api/cash-flows/account-inference`，按返回的 prompt 判断账户。prompt 与流水历史无关
+- 备注推断只在本地 Agent 接入时发生：Agent 先读 `GET /api/cash-flows/account-inference`，按返回的英文 prompt 判断账户。prompt 只做单笔推断，与流水历史无关
 - 补历史账户时，Agent 先给出拟写入清单，用户确认后再调用 `POST /api/cash-flows/tag-accounts`；已标注的不会改
 - 月度扎账仍默认带出上次余额；现金账户额外给出建议余额，点一下才填入
 - CSV 模板第 7 列「账户」可空；也可直接导入支付宝 / 微信导出的 CSV
