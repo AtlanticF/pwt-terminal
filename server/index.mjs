@@ -296,29 +296,38 @@ function normalizeLedgerSettings(value) {
 const CASH_ACCOUNT_CATEGORY = "现金与存款"
 
 /**
- * 资金账户推断只交给本地 Agent。规则与流水历史无关：
- * 每次只看当前这一笔自己的字段，以及当前账户名单。
+ * 只做单笔账户判断。记账流程留给 skill，不写进 prompt。
+ * 规则与流水历史无关：每次只看当前这一笔和当前账户名单。
  */
-const ACCOUNT_INFERENCE_PROMPT = `你是 PWT 的资金账户推断者。账本引擎和界面不会根据备注推断账户。只有你这个本地 Agent 在记账或补账户时做推断。
+const ACCOUNT_INFERENCE_PROMPT = `You assign a funding account to one cash-flow row.
 
-推断规则与流水数据无关：
-- 不要扫描其它现金流来总结关键词、习惯或映射表
-- 只根据当前这一笔自己的字段（备注、类型、分类、金额、日期）和当前现金账户名单做判断
-- 账户必须来自名单，禁止虚构
-- 认不准就留空，不要猜
-- 已经有 accountId 的记录不要改
+<instructions>
+Use only this row and the cash-account list. Ignore other cash flows.
+Return a listed id, or "" if unsure. Never invent or overwrite an id.
+</instructions>
 
-新建一笔时：
-1. 调用方已经给出账户 → 用它
-2. 否则按上面的规则推断
-3. 仍无法判断 → 使用该类型的默认付款 / 收款账户
-4. 默认账户也没有 → 省略 accountId
-
-补历史未指定流水时：
-1. 先 GET /api/cash-flows/account-inference 拿到 prompt、账户名单和未指定流水
-2. 逐笔推断，认不准的不要列入
-3. 把拟写入清单给用户确认
-4. 确认后再 POST /api/cash-flows/tag-accounts`
+<examples>
+<example>
+accounts: A1 Wallet; A2 Savings
+note: moved cash into Wallet
+A1
+</example>
+<example>
+accounts: A1 Wallet; A2 Savings
+note: from Savings
+A2
+</example>
+<example>
+accounts: A1 Wallet; A2 Savings
+note: lunch
+""
+</example>
+<example>
+accounts: A1 Card 1111; A2 Card 2222
+note: card payment
+""
+</example>
+</examples>`
 
 function cashAccountsOf(accounts) {
   const list = Array.isArray(accounts) ? accounts : []
