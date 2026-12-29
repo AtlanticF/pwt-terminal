@@ -27,6 +27,7 @@
     "dev:web": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "node --test tests/storage.test.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {

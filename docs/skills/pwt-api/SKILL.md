@@ -38,6 +38,7 @@ references/
 - No authentication: local/trusted network only; never expose publicly.
 - All writes take a client-generated `id`; the server never auto-increments.
 - `GET /api/state` returns the entire database in one call.
+- A 500 with `code: "LEDGER_UNREADABLE"` means `db.json` cannot be read. Stop retrying and show the user the `error` message; do not overwrite or restore the file yourself.
 - Analysis progress streams over SSE at `GET /api/analysis/{month}/stream`.
 - The engine never infers cash-flow `accountId` from notes. When you record or backfill cash flows, `GET /api/cash-flows/account-inference` first and follow the returned `prompt`. The prompt does not depend on cash-flow history: judge each row from that row's own fields and the current cash-account list. Confirm with the user before `POST /api/cash-flows/tag-accounts`.
 

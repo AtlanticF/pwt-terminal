@@ -4,10 +4,17 @@
 
 import { createServer } from "node:http"
 import {
+  closeSync,
   createReadStream,
   existsSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs"
@@ -185,19 +192,63 @@ function ensureRecordedAt() {
       changed++
     }
     if (changed > 0) {
-      writeFileSync(DATA_FILE, JSON.stringify(raw, null, 2), "utf-8")
+      saveDataFile(raw)
       console.log(`[finance] 已为 ${changed} 条历史流水补上记录时间（recordedAt）`)
     }
   } catch {
-    // 文件读不动 / 解析失败就原样放着，交给 readDB 兜底，不做任何写入
+    // 文件读不动 / 解析失败就原样放着，交给 readDB 报错，不做任何写入
   }
 }
 
 function ensureDataFile() {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true })
   if (!existsSync(DATA_FILE)) {
-    writeFileSync(DATA_FILE, JSON.stringify(EMPTY_DB, null, 2), "utf-8")
+    writeFileAtomic(DATA_FILE, JSON.stringify(EMPTY_DB, null, 2))
   }
+}
+
+const BACKUP_DIR = join(DATA_DIR, "backups")
+const BACKUP_KEEP = 30
+const BACKUP_RE = /^db-\d{4}-\d{2}-\d{2}\.json$/
+
+/** 先写临时文件再改名替换，进程中途退出也不会留下半截文件 */
+function writeFileAtomic(file, content, defaultMode = 0o666) {
+  const exists = existsSync(file)
+  // 跟随符号链接并沿用原权限
+  const target = exists ? realpathSync(file) : file
+  const mode = exists ? statSync(target).mode & 0o777 : defaultMode
+  const tmp = `${target}.${process.pid}.tmp`
+  try {
+    const fd = openSync(tmp, "w", mode)
+    try {
+      writeFileSync(fd, content)
+      fsyncSync(fd)
+    } finally {
+      closeSync(fd)
+    }
+    renameSync(tmp, target)
+  } catch (err) {
+    rmSync(tmp, { force: true })
+    throw err
+  }
+}
+
+/** 每天第一次写入前，把改动前的账本存一份，只保留最近 BACKUP_KEEP 份 */
+function backupDaily() {
+  const file = join(BACKUP_DIR, `db-${todayText()}.json`)
+  if (existsSync(file)) return
+  mkdirSync(BACKUP_DIR, { recursive: true })
+  writeFileAtomic(file, readFileSync(DATA_FILE), statSync(DATA_FILE).mode & 0o777)
+  const old = readdirSync(BACKUP_DIR)
+    .filter((f) => BACKUP_RE.test(f))
+    .sort()
+    .slice(0, -BACKUP_KEEP)
+  for (const f of old) rmSync(join(BACKUP_DIR, f), { force: true })
+}
+
+function saveDataFile(data) {
+  backupDaily()
+  writeFileAtomic(DATA_FILE, JSON.stringify(data, null, 2))
 }
 
 /** 接口探测留下的测试流水：id / 备注 / 日期都对上才删，避免误伤真实账。 */
@@ -218,10 +269,10 @@ function ensureProbeRemoved() {
     const next = raw.cashFlows.filter((r) => !isLeftoverProbe(r))
     if (next.length === raw.cashFlows.length) return
     raw.cashFlows = next
-    writeFileSync(DATA_FILE, JSON.stringify(raw, null, 2), "utf-8")
+    saveDataFile(raw)
     console.log("[finance] 已移除探测用测试流水")
   } catch {
-    // 文件读不动 / 解析失败就原样放着，交给 readDB 兜底，不做任何写入
+    // 文件读不动 / 解析失败就原样放着，交给 readDB 报错，不做任何写入
   }
 }
 
@@ -250,10 +301,14 @@ function normalizeFamilyData(db) {
   }
 }
 
+/** 账本读不出来就报错：当成空账本的话，下一次写入会覆盖原文件 */
 function readDB() {
   ensureDataFile()
   try {
     const db = JSON.parse(readFileSync(DATA_FILE, "utf-8"))
+    if (!db || typeof db !== "object" || Array.isArray(db)) {
+      throw new Error("内容不是 JSON 对象")
+    }
     const family = normalizeFamilyData(db)
     return {
       accounts: Array.isArray(db.accounts) ? db.accounts : [],
@@ -277,8 +332,12 @@ function readDB() {
       cashFlowCategories: db.cashFlowCategories ?? null,
       ledgerSettings: normalizeLedgerSettings(db.ledgerSettings),
     }
-  } catch {
-    return structuredClone(EMPTY_DB)
+  } catch (err) {
+    const error = new Error(
+      `无法读取账本 ${DATA_FILE}（${err.message}），已停止读写。请修复该文件，或用 ${BACKUP_DIR} 里的备份恢复。`
+    )
+    error.code = "LEDGER_UNREADABLE"
+    throw error
   }
 }
 
@@ -360,7 +419,17 @@ function writeDB(db) {
   if (!settings.defaultPayAccountId && !settings.defaultReceiveAccountId) {
     delete out.ledgerSettings
   }
-  writeFileSync(DATA_FILE, JSON.stringify(out, null, 2), "utf-8")
+  saveDataFile(out)
+}
+
+/** 分析可能跑几分钟，落盘前重新读取，避免覆盖期间的其他写入 */
+function saveAnalysis(month, analysis) {
+  const db = readDB()
+  db.monthlyAnalyses = [
+    ...db.monthlyAnalyses.filter((a) => a.month !== month),
+    analysis,
+  ].sort((a, b) => (a.month < b.month ? 1 : -1))
+  writeDB(db)
 }
 
 function sendJson(res, status, payload) {
@@ -372,22 +441,28 @@ function sendJson(res, status, payload) {
   res.end(body)
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
+/** 先收完请求体；错误留到路由真正读取时再抛，保持原有的响应顺序 */
+function bufferBody(req) {
+  req.setEncoding("utf-8")
+  req.bodyResult = new Promise((resolve, reject) => {
     let raw = ""
     req.on("data", (chunk) => {
       raw += chunk
       if (raw.length > 1e6) reject(new Error("body too large"))
     })
-    req.on("end", () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {})
-      } catch {
-        reject(new Error("invalid json"))
-      }
-    })
+    req.on("end", () => resolve(raw))
     req.on("error", reject)
   })
+  return req.bodyResult.catch(() => {})
+}
+
+async function readBody(req) {
+  const raw = await req.bodyResult
+  try {
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    throw new Error("invalid json")
+  }
 }
 
 function parseId(url) {
@@ -526,6 +601,8 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+    // 收完请求体再读账本：之后到写盘之间没有等待，并发请求不会互相覆盖
+    if (req.method !== "GET") await bufferBody(req)
     const db = readDB()
 
     // —— 整体读取 ——
@@ -1163,11 +1240,7 @@ const server = createServer(async (req, res) => {
           previous: previousMonths(db, month),
           onProgress: (p) => send("progress", p),
         })
-        db.monthlyAnalyses = [
-          ...db.monthlyAnalyses.filter((a) => a.month !== month),
-          analysis,
-        ].sort((a, b) => (a.month < b.month ? 1 : -1))
-        writeDB(db)
+        saveAnalysis(month, analysis)
         send("result", analysis)
       } catch (err) {
         send("fail", { error: err?.message || "分析失败" })
@@ -1215,17 +1288,16 @@ const server = createServer(async (req, res) => {
         previous: previousMonths(db, month),
       })
 
-      db.monthlyAnalyses = [
-        ...db.monthlyAnalyses.filter((a) => a.month !== month),
-        analysis,
-      ].sort((a, b) => (a.month < b.month ? 1 : -1))
-      writeDB(db)
+      saveAnalysis(month, analysis)
       return sendJson(res, 201, analysis)
     }
 
     return sendJson(res, 404, { error: "not found" })
   } catch (err) {
-    return sendJson(res, 500, { error: err.message || "server error" })
+    return sendJson(res, 500, {
+      error: err.message || "server error",
+      ...(err.code === "LEDGER_UNREADABLE" ? { code: err.code } : {}),
+    })
   }
 })
 
@@ -1243,6 +1315,11 @@ server.listen(PORT, () => {
     for (const file of migrated) console.log(`       ${file}`)
   }
   console.log(`[PWT] Data file: ${DATA_FILE}`)
+  try {
+    readDB()
+  } catch (err) {
+    console.error(`[PWT] ${err.message}`)
+  }
   console.log(`[PWT] Local engine ready: http://127.0.0.1:${PORT}`)
   if (existsSync(join(DIST_DIR, "index.html"))) {
     console.log(`[PWT] Offline UI: http://127.0.0.1:${PORT} (dist/ built)`)

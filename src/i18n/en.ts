@@ -369,7 +369,6 @@ export const en: Record<string, string> = {
   "已用{0}填平": "Offset with {0}",
   "已结清": "Settled",
   "已解释": "Explained",
-  "已记入流水": "Recorded in cash flow",
   "已记收支": "Recorded",
   "已还": "Repaid",
   "已连接本地引擎": "Local engine connected",
@@ -955,8 +954,8 @@ export const en: Record<string, string> = {
   "账本未加载": "Ledger not loaded",
   "云端页面通过浏览器访问你本机的引擎。若连接失败，请确认终端已运行 serve，并允许浏览器访问本地网络。":
     "The cloud UI talks to the engine on your machine via the browser. If connection fails, run serve in a terminal and allow local network access.",
-  "引擎健康检查已通过，但账本数据未能加载。可重试探活或检查浏览器对本机地址的访问权限。":
-    "Health check passed but ledger data failed to load. Retry the probe or check browser permission for the local API address.",
+  "引擎健康检查已通过，但账本数据未能加载。可重试探活、检查浏览器对本机地址的访问权限，或查看引擎终端里的报错。":
+    "Health check passed but ledger data failed to load. Retry the probe, check browser permission for the local API address, or look for errors in the engine terminal.",
   "隐藏顶部资产金额": "Hide overview amounts",
   "显示顶部资产金额": "Show overview amounts",
   "默认账户": "Default accounts",
@@ -990,4 +989,6 @@ export const en: Record<string, string> = {
   "可导入标准化模板，也可直接上传支付宝 / 微信导出的 CSV。账户列可空，旧模板仍然可用。":
     "Import the standard templates, or an Alipay / WeChat CSV export. The account column is optional; old templates still work.",
   "已跳过 {0} 条重复流水": "Skipped {0} duplicate entries",
+  "无法读取数据目录里的 db.json，已暂停读写以保护原文件。请修复该文件，或用 backups 目录里的备份替换它，然后刷新页面。":
+    "Cannot read db.json in the data directory. Reads and writes are paused to protect the file. Fix it or replace it with a backup from the backups folder, then reload the page.",
 }
