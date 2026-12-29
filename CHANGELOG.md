@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.1](https://github.com/AtlanticF/pwt-terminal/compare/v1.12.0...v1.12.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **agent:** shorten the account-inference prompt to a few-shot English task ([#28](https://github.com/AtlanticF/pwt-terminal/issues/28)) ([b61c6ca](https://github.com/AtlanticF/pwt-terminal/commit/b61c6cab20a0b5f20c2e13143a18083369944d82))
+* **server:** prevent lost ledger writes and keep daily backups ([#30](https://github.com/AtlanticF/pwt-terminal/issues/30)) ([40e5e45](https://github.com/AtlanticF/pwt-terminal/commit/40e5e450f0f87a52deb973695108c415ede00cab))
+
 ## [1.12.0](https://github.com/AtlanticF/pwt-terminal/compare/v1.11.0...v1.12.0) (2026-12-26)
 
 
