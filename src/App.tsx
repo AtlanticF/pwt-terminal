@@ -197,6 +197,7 @@ const VIEW_META: Record<ViewKey, { description: string; eyebrow: string }> = {
         reportLedgerSync("error")
         toast.error(i18n.t("加载数据失败"), {
           description: err instanceof Error ? err.message : String(err),
+          duration: Infinity,
         })
       })
       .finally(() => {

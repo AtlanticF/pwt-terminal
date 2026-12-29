@@ -30,6 +30,8 @@ server/.env
 server/data/
 **/db.json
 **/db.json.backup-*
+**/db.json.*.tmp
+**/backups/db-*.json
 **/ai-config.json
 
 # ============ 备份 / 临时 / 调试产物 ============

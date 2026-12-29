@@ -119,7 +119,6 @@ export function LedgerStream({ rows, month, categories, settings, onQuickAdd, ge
     setQuickOpen(false)
     setQAmount("")
     setQNote("")
-    toast.success(i18n.t("已记入流水"), { description: `${category} · ¥${amount.toFixed(2)}` })
   }
 
   function changeType(t: "outflow" | "inflow") {

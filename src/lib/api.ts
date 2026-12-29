@@ -41,6 +41,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
   })
   if (!res.ok) {
+    if (res.status === 500) {
+      const body = await res.json().catch(() => null)
+      if (body?.code === "LEDGER_UNREADABLE") {
+        throw new Error(i18n.t("无法读取数据目录里的 db.json，已暂停读写以保护原文件。请修复该文件，或用 backups 目录里的备份替换它，然后刷新页面。"))
+      }
+    }
     throw new Error(i18n.tpl("请求失败（{0}）", res.status))
   }
   return res.json() as Promise<T>

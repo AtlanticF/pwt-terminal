@@ -42,7 +42,7 @@ Most money apps want your data in their cloud. PWT flips that around: the UI is 
 | **Family Risk** | Family outflows and debts you repay on another person's behalf, with payoff projection |
 | **Monthly Analysis** | Necessary / moderate / unnecessary classification with savings rate and actionable findings |
 | **Budget Console** | Drag-to-allocate budget categories with live projected month-end balance |
-| **Backup & Import** | One-click JSON backup; standard CSV templates with validation and preview |
+| **Backup & Import** | Automatic daily backups and one-click JSON backup; standard CSV templates with validation and preview |
 
 ## Architecture
 
@@ -97,6 +97,12 @@ pwt-terminal serve --data-dir /path/to/your/data
 > [!IMPORTANT]
 > The data directory is **outside the repository**. Legacy `server/data/` files are copied to `~/.pwt-terminal/` on first start (originals are kept). `ai-config.json` stores your API key in plain text locally — do not commit it.
 
+### Automatic backups
+
+Before the first write of each day, the engine copies the current ledger to `backups/db-YYYY-MM-DD.json` in the data directory and keeps the latest 30 copies. Writes replace `db.json` atomically. If `db.json` cannot be read, the engine refuses ledger requests and leaves the file untouched.
+
+To restore a backup, stop the engine, copy the chosen backup over `db.json`, and start the engine again.
+
 ## AI Analysis
 
 Set the endpoint, model and key in **AI Settings** (or copy `server/.env.example` to `server/.env`). Any OpenAI-compatible API works — DeepSeek, Moonshot, Tongyi compatible mode, OpenAI.
@@ -124,7 +130,7 @@ React 19 · TypeScript 6 · Vite 8 · Tailwind CSS v4 · shadcn/ui (Radix) · re
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the OpenAPI spec and the generated Skill in sync when you change an API route, and run `npm run build && npm run lint` before submitting.
+Issues and pull requests are welcome. Please keep the OpenAPI spec and the generated Skill in sync when you change an API route, and run `npm test && npm run build && npm run lint` before submitting.
 
 ## License
 

@@ -79,7 +79,7 @@ export function LocalServerStatusBadge() {
 
         {status === "connected" && ledgerSync === "error" ? (
           <div className="border border-[var(--finance-outflow)]/40 bg-[var(--finance-outflow)]/5 px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-            {i18n.t("引擎健康检查已通过，但账本数据未能加载。可重试探活或检查浏览器对本机地址的访问权限。")}
+            {i18n.t("引擎健康检查已通过，但账本数据未能加载。可重试探活、检查浏览器对本机地址的访问权限，或查看引擎终端里的报错。")}
           </div>
         ) : null}
 
