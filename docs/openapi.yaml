@@ -9,10 +9,11 @@ info:
     ## 接入约定
     - Base URL：`http://127.0.0.1:3001`（前端经 Vite `/api` 代理访问）
     - 所有响应为 `application/json; charset=utf-8`，SSE 流除外（`text/event-stream`）
-    - 无鉴权：仅绑定可信本地网络，请勿公网暴露
-    - 写操作返回 201（新增）/ 200（更新、删除）；校验失败返回 400，未找到返回 404
+    - 无鉴权：引擎只监听 `127.0.0.1`，请勿公网暴露
+    - 同一数据目录同时只允许一个引擎；第二个进程会直接退出
+    - 写操作返回 201（新增）/ 200（更新、删除）；校验失败返回 400，未找到返回 404，重复 `id` 返回 409
     - 账本文件无法读取时，除 `/api/health` 外的接口返回 500 与 `{ error, code: "LEDGER_UNREADABLE" }`，原文件保持不动。此时停止重试，提示用户修复 `db.json` 或用数据目录 `backups/` 里的每日备份恢复
-    - 所有记录由客户端生成 `id` 后提交，服务端不做自增
+    - 所有记录由客户端生成 `id` 后提交，服务端不做自增。`POST /api/cash-flows` 与 `POST /api/import` 遇到已有 `id` 时返回 409 与 `{ error, code: "DUPLICATE_ID" }`，不覆盖原记录
     - 资金账户推断只在本地 Agent 接入时发生：先 `GET /api/cash-flows/account-inference`，按返回的 prompt 判断 `accountId`。引擎和界面都不根据备注推断。推断规则与流水历史无关。
 
     ## 数据模型
@@ -316,6 +317,7 @@ paths:
       description: |
         必填 `id` / `month` / `type` / `amount`；`recordedAt` 缺失时服务端自动取当前时刻。`accountId` 可空，空值不落盘。
         服务端不根据备注推断账户。本地 Agent 应先读 `GET /api/cash-flows/account-inference`，按 prompt 决定是否带上 `accountId`。
+        若 `id` 已存在，返回 409，不写入第二条。
       requestBody:
         $ref: "#/components/requestBodies/CashFlow"
       responses:
@@ -327,6 +329,8 @@ paths:
                 $ref: "#/components/schemas/CashFlowRecord"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/cash-flows/{id}:
     parameters:
@@ -589,7 +593,7 @@ paths:
     post:
       tags: [Import]
       summary: 批量导入（CSV 解析后的记录）
-      description: 逐条校验必要字段，无效行跳过；现金流会自动补 recordedAt。
+      description: 逐条校验必要字段，无效行跳过；现金流会自动补 recordedAt。任一有效记录的 `id` 已存在或在本次导入中重复时，整批返回 409，账本不改。
       requestBody:
         required: true
         content:
@@ -605,6 +609,8 @@ paths:
                 $ref: "#/components/schemas/ImportResult"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/analysis/config:
     get:
@@ -791,6 +797,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    Conflict:
+      description: 记录 id 已存在
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
 
   requestBodies:
     Account:
@@ -867,7 +879,7 @@ components:
           description: 人类可读的错误信息
         code:
           type: string
-          description: 可选的错误码；`LEDGER_UNREADABLE` 表示账本文件无法读取
+          description: 可选的错误码；`LEDGER_UNREADABLE` 表示账本文件无法读取，`DUPLICATE_ID` 表示记录 id 已存在
 
     DeleteResult:
       type: object

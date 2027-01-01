@@ -210,6 +210,73 @@ function ensureDataFile() {
 const BACKUP_DIR = join(DATA_DIR, "backups")
 const BACKUP_KEEP = 30
 const BACKUP_RE = /^db-\d{4}-\d{2}-\d{2}\.json$/
+const LOCK_FILE = join(DATA_DIR, "engine.lock")
+const LISTEN_HOST = "127.0.0.1"
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return err.code === "EPERM"
+  }
+}
+
+function readLockPid() {
+  try {
+    const pid = Number(readFileSync(LOCK_FILE, "utf8").trim())
+    return Number.isInteger(pid) ? pid : null
+  } catch {
+    return null
+  }
+}
+
+/** 同一数据目录只允许一个引擎；进程已退出的旧锁可以接管 */
+function acquireLedgerLock() {
+  mkdirSync(DATA_DIR, { recursive: true })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const fd = openSync(LOCK_FILE, "wx")
+      writeFileSync(fd, `${process.pid}\n`)
+      closeSync(fd)
+      return
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err
+      const pid = readLockPid()
+      if (pid && pidAlive(pid) && pid !== process.pid) {
+        console.error(`[PWT] 数据目录已被进程 ${pid} 占用：${DATA_DIR}`)
+        process.exit(1)
+      }
+      rmSync(LOCK_FILE, { force: true })
+    }
+  }
+  console.error(`[PWT] 无法锁定数据目录：${DATA_DIR}`)
+  process.exit(1)
+}
+
+function releaseLedgerLock() {
+  try {
+    if (readLockPid() === process.pid) rmSync(LOCK_FILE, { force: true })
+  } catch {
+    // 退出阶段忽略清理失败
+  }
+}
+
+function duplicateId(id) {
+  return { error: `记录已存在：${id}`, code: "DUPLICATE_ID" }
+}
+
+function findDuplicateId(rows, existing) {
+  const seen = new Set()
+  for (const row of rows) {
+    const id = row?.id
+    if (typeof id !== "string" || !id) continue
+    if (seen.has(id) || existing.some((item) => item.id === id)) return id
+    seen.add(id)
+  }
+  return null
+}
 
 /** 先写临时文件再改名替换，进程中途退出也不会留下半截文件 */
 function writeFileAtomic(file, content, defaultMode = 0o666) {
@@ -883,6 +950,9 @@ const server = createServer(async (req, res) => {
       ) {
         return sendJson(res, 400, { error: "缺少必要字段（月份 / 类型 / 金额）" })
       }
+      if (db.cashFlows.some((c) => c.id === body.id)) {
+        return sendJson(res, 409, duplicateId(body.id))
+      }
       db.cashFlows.unshift(
         withOptionalAccountId(
           {
@@ -1133,6 +1203,11 @@ const server = createServer(async (req, res) => {
           error: "记录缺少必要字段（名称 / 日期 / 类型 / 金额）",
         })
       }
+      const dupId =
+        findDuplicateId(validAccounts, db.accounts) ||
+        findDuplicateId(validLiabilities, db.liabilities) ||
+        findDuplicateId(validCashFlows, db.cashFlows)
+      if (dupId) return sendJson(res, 409, duplicateId(dupId))
       db.accounts = [...validAccounts, ...db.accounts]
       db.liabilities = [...validLiabilities, ...db.liabilities]
       db.cashFlows = [...validCashFlows, ...db.cashFlows]
@@ -1301,7 +1376,23 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, () => {
+ensureDataDir()
+acquireLedgerLock()
+process.on("exit", releaseLedgerLock)
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    releaseLedgerLock()
+    process.exit(0)
+  })
+}
+
+server.on("error", (err) => {
+  releaseLedgerLock()
+  console.error(`[PWT] ${err.message}`)
+  process.exit(1)
+})
+
+server.listen(PORT, LISTEN_HOST, () => {
   const migrated = ensureDataDir()
   ensureDataFile()
   // 历史流水没有记录时间字段，启动时按 id 里的时间戳补一次

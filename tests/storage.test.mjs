@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { createServer, request } from "node:http"
-import { tmpdir } from "node:os"
+import { networkInterfaces, tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -154,7 +154,65 @@ test("first write of the day keeps one backup and prunes old ones", async () => 
   assert.ok(!daily.includes("db-2020-01-01.json"))
   assert.equal(readFileSync(join(backupDir, files[0]), "utf8"), before)
   assert.ok(existsSync(join(backupDir, "mine.json")))
-  assert.deepEqual(readdirSync(dataDir).sort(), ["backups", "db.json"])
+  assert.deepEqual(readdirSync(dataDir).sort(), ["backups", "db.json", "engine.lock"])
+})
+
+test("duplicate cash-flow id is rejected", async () => {
+  const before = readFileSync(dataFile, "utf8")
+  const first = await call("POST", "/api/cash-flows", flow("dup-once"))
+  assert.equal(first.status, 201)
+  const again = await call("POST", "/api/cash-flows", flow("dup-once"))
+  assert.equal(again.status, 409)
+  assert.equal(JSON.parse(again.text).code, "DUPLICATE_ID")
+  assert.equal(ids().filter((id) => id === "dup-once").length, 1)
+  assert.notEqual(readFileSync(dataFile, "utf8"), before)
+})
+
+test("import with an existing id is rejected and writes nothing", async () => {
+  const before = readFileSync(dataFile, "utf8")
+  const res = await call("POST", "/api/import", {
+    cashFlows: [flow("dup-once"), flow("import-new")],
+  })
+  assert.equal(res.status, 409)
+  assert.equal(readFileSync(dataFile, "utf8"), before)
+  assert.ok(!ids().includes("import-new"))
+})
+
+test("engine listens on loopback only", async () => {
+  const port = Number(new URL(base).port)
+  const lan = Object.values(networkInterfaces())
+    .flat()
+    .find((n) => n && n.family === "IPv4" && !n.internal)
+  if (!lan) return
+  const blocked = await new Promise((resolve) => {
+    const req = request(
+      { host: lan.address, port, path: "/api/health", method: "GET", timeout: 500 },
+      () => resolve(false)
+    )
+    req.on("error", () => resolve(true))
+    req.on("timeout", () => {
+      req.destroy()
+      resolve(true)
+    })
+    req.end()
+  })
+  assert.equal(blocked, true)
+  assert.equal((await call("GET", "/api/health")).status, 200)
+})
+
+test("second engine on the same data dir exits", async () => {
+  const probe = createServer().listen(0, "127.0.0.1")
+  await once(probe, "listening")
+  const { port } = probe.address()
+  probe.close()
+  const second = spawn(
+    process.execPath,
+    [join(root, "server/index.mjs"), "--data-dir", dataDir],
+    { env: { ...process.env, PORT: String(port) } }
+  )
+  const code = await new Promise((resolve) => second.on("exit", resolve))
+  assert.equal(code, 1)
+  assert.equal((await call("GET", "/api/health")).status, 200)
 })
 
 test("unreadable ledger is refused and left untouched", async () => {

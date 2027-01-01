@@ -35,8 +35,10 @@ references/
 
 ## Conventions
 
-- No authentication: local/trusted network only; never expose publicly.
+- No authentication: the engine listens on `127.0.0.1` only; never expose it publicly.
+- One engine per data directory. A second process exits instead of sharing the ledger.
 - All writes take a client-generated `id`; the server never auto-increments.
+- `POST /api/cash-flows` and `POST /api/import` return 409 with `code: "DUPLICATE_ID"` when an `id` already exists. Do not retry the same id as a new record.
 - `GET /api/state` returns the entire database in one call.
 - A 500 with `code: "LEDGER_UNREADABLE"` means `db.json` cannot be read. Stop retrying and show the user the `error` message; do not overwrite or restore the file yourself.
 - Analysis progress streams over SSE at `GET /api/analysis/{month}/stream`.

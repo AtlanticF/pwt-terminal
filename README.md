@@ -99,7 +99,7 @@ pwt-terminal serve --data-dir /path/to/your/data
 
 ### Automatic backups
 
-Before the first write of each day, the engine copies the current ledger to `backups/db-YYYY-MM-DD.json` in the data directory and keeps the latest 30 copies. Writes replace `db.json` atomically. If `db.json` cannot be read, the engine refuses ledger requests and leaves the file untouched.
+Before the first write of each day, the engine copies the current ledger to `backups/db-YYYY-MM-DD.json` in the data directory and keeps the latest 30 copies. Writes replace `db.json` atomically. If `db.json` cannot be read, the engine refuses ledger requests and leaves the file untouched. The engine listens on `127.0.0.1` only, and one data directory accepts a single engine process. Creating a cash flow or importing records with an existing `id` returns 409.
 
 To restore a backup, stop the engine, copy the chosen backup over `db.json`, and start the engine again.
 
