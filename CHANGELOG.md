@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.2](https://github.com/AtlanticF/pwt-terminal/compare/v1.12.1...v1.12.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **server:** keep one local engine and reject duplicate ledger ids ([#31](https://github.com/AtlanticF/pwt-terminal/issues/31)) ([f347c75](https://github.com/AtlanticF/pwt-terminal/commit/f347c75325ecc7ab8f1959078c8ade9c6727019e))
+
 ## [1.12.1](https://github.com/AtlanticF/pwt-terminal/compare/v1.12.0...v1.12.1) (2026-12-29)
 
 
